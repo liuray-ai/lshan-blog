@@ -1,0 +1,2666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="消息" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>消息</title>
+  <style>/* 1:1 复刻 iOS 企业微信视觉规范 */
+:root {
+  --wecom-header-bg: #e8f0fc;
+  --wecom-blue: #3478f6;
+  --wecom-blue-dark: #2563eb;
+  --wecom-red: #f24c3d;
+  --wecom-bg: #f3f4f6;
+  --wecom-white: #ffffff;
+  --wecom-border: #ededed;
+  --wecom-text: #191919;
+  --wecom-sub: #888888;
+  --wecom-muted: #b2b2b2;
+  --wecom-chat-bg: #f2f3f5;
+  --wecom-bubble-self: #cce4ff;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--wecom-bg);
+  color: var(--wecom-text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+}
+
+.app-frame {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--wecom-white);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
+}
+
+/* ============ 主界面（企业微信消息列表/多Tab） ============ */
+.main-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--wecom-white);
+}
+
+.wecom-header {
+  background: var(--wecom-header-bg);
+  padding: calc(10px + var(--safe-top)) 14px 10px;
+  flex-shrink: 0;
+}
+
+.wecom-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+}
+
+.nav-icon-btn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  color: #1f2937;
+}
+
+.nav-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.badge-count {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--wecom-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+}
+
+.badge-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wecom-red);
+}
+
+.search-bar {
+  margin-top: 8px;
+  height: 34px;
+  background: #ffffff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+/* 次级筛选栏：全部 | 日程 | 待办 | 会议 */
+.subfilter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #ffffff;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 9px 4px;
+  flex-shrink: 0;
+}
+
+.subfilter-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #4b5563;
+  border-right: 1px solid #f0f0f0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.subfilter-item:last-child {
+  border-right: none;
+}
+
+.subfilter-item.active {
+  color: #111827;
+  font-weight: 500;
+}
+
+/* 可滚动 Tab 内容区 */
+.tab-content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #ffffff;
+}
+
+/* 消息列表行 */
+.msg-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.msg-row {
+  display: flex;
+  align-items: center;
+  padding: 11px 14px;
+  gap: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  position: relative;
+  border: none;
+  width: 100%;
+  text-align: left;
+}
+
+.msg-row:active {
+  background: #f3f4f6;
+}
+
+.msg-row::after {
+  content: "";
+  position: absolute;
+  left: 74px;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: #f2f2f2;
+  transform: scaleY(0.5);
+}
+
+.msg-row.pinned {
+  background: #f8fbff;
+}
+
+.msg-icon-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.app-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.5px;
+}
+
+.ic-orange { background: linear-gradient(135deg, #fb7c3c, #f45d22); }
+.ic-green { background: linear-gradient(135deg, #4ec95b, #2db842); }
+.ic-yellow { background: linear-gradient(135deg, #facc15, #f5b400); }
+.ic-blue { background: linear-gradient(135deg, #4a89f3, #2b6be4); }
+.ic-amber { background: linear-gradient(135deg, #fb9a2b, #f28516); }
+.ic-sky { background: linear-gradient(135deg, #38bdf8, #1d8cf8); }
+.ic-white {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #2563eb;
+}
+.ic-navy { background: linear-gradient(135deg, #2563eb, #1e40af); }
+
+.icon-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--wecom-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  border: 1.5px solid #fff;
+}
+
+.icon-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--wecom-red);
+  border: 1.5px solid #fff;
+}
+
+.msg-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.msg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.msg-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: #191919;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msg-time {
+  font-size: 12px;
+  color: #b2b2b2;
+  flex-shrink: 0;
+}
+
+.msg-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.msg-preview {
+  font-size: 13px;
+  color: #888888;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msg-tag-inline {
+  color: #e65100;
+  font-weight: 500;
+}
+
+/* 底部 5-Tab 栏 */
+.bottom-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+  padding: 6px 0 calc(6px + var(--safe-bottom));
+  flex-shrink: 0;
+}
+
+.tab-btn {
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 0;
+  color: #6b7280;
+  font-size: 10.5px;
+  cursor: pointer;
+  position: relative;
+}
+
+.tab-btn.active {
+  color: var(--wecom-blue);
+  font-weight: 600;
+}
+
+.tab-icon-wrap {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-badge {
+  position: absolute;
+  top: -3px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--wecom-red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ============ 聊天/剧情详情页（点击消息进入） ============ */
+.chat-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: var(--wecom-chat-bg);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chat-screen.open {
+  transform: translateX(0);
+}
+
+.chat-header {
+  background: var(--wecom-header-bg);
+  border-bottom: 1px solid #dce6f5;
+  padding: calc(8px + var(--safe-top)) 10px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.back-btn {
+  border: none;
+  background: transparent;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px 4px 2px;
+  cursor: pointer;
+}
+
+.chat-title-box {
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+}
+
+.chat-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-subtitle {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.chat-kpi-strip {
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #4b5563;
+  flex-shrink: 0;
+  gap: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.kpi-chip {
+  background: #f3f6fb;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-chip strong {
+  color: #111827;
+}
+
+.kpi-chip.money strong {
+  color: #0f766e;
+}
+
+.kpi-chip.danger strong {
+  color: #dc2626;
+}
+
+.chat-feed {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.time-pill {
+  align-self: center;
+  font-size: 11.5px;
+  color: #8c96a4;
+  background: rgba(0, 0, 0, 0.04);
+  padding: 2px 10px;
+  border-radius: 99px;
+}
+
+/* 企业微信风格消息气泡 / 内部通知卡片 */
+.chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.chat-row.self {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.av-blue { background: #3478f6; }
+.av-teal { background: #0f766e; }
+.av-slate { background: #475569; }
+.av-amber { background: #d97706; }
+.av-rose { background: #e11d48; }
+.av-purple { background: #6d28d9; }
+
+.chat-col {
+  max-width: 84%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chat-sender-name {
+  font-size: 11.5px;
+  color: #7c8594;
+  padding-left: 2px;
+}
+
+.chat-bubble {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 11px 13px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: #191919;
+  font-size: 14.5px;
+  line-height: 1.62;
+}
+
+.chat-bubble.urgent {
+  border-left: 3px solid #ef4444;
+}
+
+.chat-bubble.secret {
+  border-left: 3px solid #3478f6;
+}
+
+.chat-bubble.romance {
+  border-left: 3px solid #7c3aed;
+}
+
+.chat-row.self .chat-bubble {
+  background: var(--wecom-bubble-self);
+  color: #0f294a;
+}
+
+.bubble-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f0f2f5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mini-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #eef4ff;
+  color: #2563eb;
+}
+
+.mini-tag.urgent { background: #fef2f2; color: #dc2626; }
+.mini-tag.deal { background: #ecfdf5; color: #059669; }
+.mini-tag.private { background: #f5f3ff; color: #6d28d9; }
+
+.chat-bubble p {
+  margin: 0 0 7px;
+  white-space: pre-line;
+}
+
+.chat-bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.bubble-quote {
+  background: #f7f8fa;
+  border-left: 3px solid #cbd5e1;
+  padding: 7px 10px;
+  margin: 7px 0;
+  border-radius: 0 6px 6px 0;
+  font-size: 13.5px;
+  color: #475569;
+}
+
+.delta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.delta-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #1e3a8a;
+}
+
+.delta-chip.pos { color: #047857; }
+.delta-chip.neg { color: #b91c1c; }
+.delta-chip.love { color: #6d28d9; }
+
+/* 底部快捷回复栏（选择区） */
+.chat-action-dock {
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  flex-shrink: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dock-label {
+  font-size: 11.5px;
+  color: #888888;
+  margin-bottom: 7px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.choice-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.choice-btn {
+  width: 100%;
+  text-align: left;
+  background: #f5f7fa;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: #191919;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice-btn:active {
+  background: #e8f0fc;
+  border-color: var(--wecom-blue);
+}
+
+.choice-main {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.choice-hint {
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
+/* ============ 其他 Tab 页面（文档/通讯录/工作台/我） ============ */
+.panel-pad {
+  padding: 12px 14px 24px;
+  background: #f3f4f6;
+  min-height: 100%;
+}
+
+.we-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.we-card-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.stat-box {
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.stat-box-label {
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
+.stat-box-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  margin-top: 2px;
+}
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.contact-row:last-child {
+  border-bottom: none;
+}
+
+.contact-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-name {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.contact-desc {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.contact-score {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wecom-blue);
+  background: #eef4ff;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+/* iOS 防缩放：input 必须 >=16px */
+.ios-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 16px;
+  color: #111827;
+  background: #f9fafb;
+  outline: none;
+}
+
+.ios-input:focus {
+  border-color: var(--wecom-blue);
+  background: #ffffff;
+}
+
+.we-btn {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--wecom-blue);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.we-btn:active {
+  background: var(--wecom-blue-dark);
+}
+
+.we-btn.ghost {
+  background: #f3f4f6;
+  color: #374151;
+  margin-top: 8px;
+}
+
+.archive-item {
+  border: 1px solid #edf0f5;
+  border-radius: 8px;
+  padding: 10px 11px;
+  margin-bottom: 8px;
+  background: #fafafa;
+}
+
+.archive-item.unlocked {
+  background: #f8fbff;
+  border-color: #cde0ff;
+}
+
+.ending-box {
+  background: #ffffff;
+  border: 1.5px solid var(--wecom-blue);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+/* Toast 轻提示 */
+.toast-layer {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 440px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.toast {
+  background: rgba(25, 25, 25, 0.92);
+  color: #ffffff;
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+.toast-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #facc15;
+  color: #111827;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* 顶部仿企业微信新消息横幅（可点击直接切换聊天框） */
+.push-banner {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  left: 50%;
+  transform: translate(-50%, -140%);
+  width: calc(100% - 24px);
+  max-width: 452px;
+  z-index: 95;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #dbe4f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.push-banner.show {
+  transform: translate(-50%, 0);
+}
+
+.push-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.push-banner-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #111827;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.push-banner-text {
+  font-size: 12.5px;
+  color: #4b5563;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.system-tip {
+  align-self: center;
+  font-size: 12px;
+  color: #6b7280;
+  background: rgba(0, 0, 0, 0.045);
+  padding: 4px 10px;
+  border-radius: 6px;
+  text-align: center;
+  max-width: 90%;
+}
+
+.next-chat-btn {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+  background: var(--wecom-blue);
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.next-chat-btn:active {
+  background: var(--wecom-blue-dark);
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="app-frame" id="appFrame">
+    <!-- 主容器：企业微信 5-Tab 界面 -->
+    <div class="main-screen">
+      <!-- 顶部浅蓝导航栏 -->
+      <header class="wecom-header">
+        <div class="wecom-nav-row">
+          <button class="nav-icon-btn" id="btnQuickJump" type="button" aria-label="快捷入口">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="15" y2="7"></line>
+              <line x1="4" y1="12" x2="19" y2="12"></line>
+              <line x1="4" y1="17" x2="13" y2="17"></line>
+            </svg>
+            <span class="badge-count" id="topUnreadBadge">2</span>
+          </button>
+
+          <div class="nav-title-wrap" id="headerTitleWrap">
+            <span id="headerTitle">消息</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <path d="M12 9v6M9.5 12.5L12 15l2.5-2.5"></path>
+            </svg>
+          </div>
+
+          <button class="nav-icon-btn" id="btnTopPlus" type="button" aria-label="更多">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span class="badge-dot"></span>
+          </button>
+        </div>
+
+        <div class="search-bar" id="searchBar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+          </svg>
+          <span>搜索</span>
+        </div>
+      </header>
+
+      <!-- 筛选栏（仅在“消息”Tab 显示） -->
+      <div class="subfilter-bar" id="subfilterBar">
+        <div class="subfilter-item active" data-filter="all">全部 ⌄</div>
+        <div class="subfilter-item" data-filter="cal">日程</div>
+        <div class="subfilter-item" data-filter="todo">待办</div>
+        <div class="subfilter-item" data-filter="meet">会议</div>
+      </div>
+
+      <!-- 主内容区（按底部 Tab 切换） -->
+      <main class="tab-content" id="tabContent"></main>
+
+      <!-- 底部 5-Tab 导航栏 -->
+      <nav class="bottom-tabs" id="bottomTabs">
+        <button class="tab-btn active" data-tab="msg" type="button">
+          <span class="tab-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.4 1.2 4.6 3.2 6.1L4.3 21l3.8-1.4c1.2.4 2.5.6 3.9.6 5.5 0 10-3.8 10-8.7S17.5 3 12 3z"/>
+            </svg>
+            <span class="tab-badge" id="tabUnreadBadge">2</span>
+          </span>
+          <span>消息</span>
+        </button>
+
+        <button class="tab-btn" data-tab="doc" type="button">
+          <span class="tab-icon-wrap">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+              <line x1="8" y1="8" x2="16" y2="8"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+              <line x1="8" y1="16" x2="12" y2="16"></line>
+            </svg>
+          </span>
+          <span>文档</span>
+        </button>
+
+        <button class="tab-btn" data-tab="contacts" type="button">
+          <span class="tab-icon-wrap">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <rect x="9" y="3" width="6" height="5" rx="1"></rect>
+              <rect x="3" y="16" width="5" height="5" rx="1"></rect>
+              <rect x="9.5" y="16" width="5" height="5" rx="1"></rect>
+              <rect x="16" y="16" width="5" height="5" rx="1"></rect>
+              <path d="M12 8v4M5.5 16v-2.5h13V16M12 12v4"></path>
+            </svg>
+          </span>
+          <span>通讯录</span>
+        </button>
+
+        <button class="tab-btn" data-tab="work" type="button">
+          <span class="tab-icon-wrap">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="7.5" height="7.5" rx="1.8"></rect>
+              <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"></rect>
+              <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"></rect>
+              <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"></rect>
+            </svg>
+          </span>
+          <span>工作台</span>
+        </button>
+
+        <button class="tab-btn" data-tab="me" type="button">
+          <span class="tab-icon-wrap">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5"></path>
+            </svg>
+          </span>
+          <span>我</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- 聊天/剧情详情页（右滑进入，点左上角 < 消息 一秒切回企业微信列表防老板！） -->
+    <section class="chat-screen" id="chatScreen">
+      <header class="chat-header">
+        <button class="back-btn" id="btnBackInbox" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>消息</span>
+        </button>
+        <div class="chat-title-box">
+          <div class="chat-title" id="chatTitle">待办中心</div>
+          <div class="chat-subtitle" id="chatSubtitle">内部加密会话 · 自动同步</div>
+        </div>
+        <button class="nav-icon-btn" id="btnChatMore" type="button" title="返回消息列表">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="2"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+            <circle cx="19" cy="12" r="2"></circle>
+          </svg>
+        </button>
+      </header>
+
+      <!-- 极简伪装 KPI 条 -->
+      <div class="chat-kpi-strip hidden" id="chatKpiStrip">
+        <span class="kpi-chip money">预算 <strong id="kMoney">100.0亿</strong></span>
+        <span class="kpi-chip">声望 <strong id="kRep">10</strong></span>
+        <span class="kpi-chip">控盘 <strong id="kCtrl">5</strong></span>
+        <span class="kpi-chip" id="kStealthWrap">风控 <strong id="kStealth">95</strong></span>
+        <span class="kpi-chip">Day <strong id="kDay">1/5</strong></span>
+      </div>
+
+      <!-- 聊天记录区 -->
+      <div class="chat-feed" id="chatFeed"></div>
+
+      <!-- 底部选择回复区 -->
+      <div class="chat-action-dock" id="chatActionDock"></div>
+    </section>
+  </div>
+
+  <div class="push-banner" id="pushBanner">
+    <div class="chat-avatar av-blue" id="pushAvatar">讯</div>
+    <div class="push-banner-body">
+      <div class="push-banner-title">
+        <span id="pushSender">新消息</span>
+        <span style="font-size:11px;color:#3478f6;font-weight:500;">点击切换</span>
+      </div>
+      <div class="push-banner-text" id="pushText"></div>
+    </div>
+  </div>
+
+  <div class="toast-layer" id="toastLayer"></div>
+
+  <script>window.GAME_DATA = {
+  chats: {
+    chat_boss: {
+      name: "张海涛（团队长）",
+      subtitle: "远程营销中心 · 个人聊天",
+      avatar: "张",
+      avatarColor: "av-slate",
+      iconCls: "ic-navy"
+    },
+    chat_shen: {
+      name: "沈知行（信托律师）",
+      subtitle: "外部联系人 · 加密会话",
+      avatar: "沈",
+      avatarColor: "av-blue",
+      iconCls: "ic-blue"
+    },
+    chat_group: {
+      name: "远程营销一组（28）",
+      subtitle: "内部群聊 · 28人",
+      avatar: "一组",
+      avatarColor: "av-teal",
+      iconCls: "ic-sky"
+    },
+    chat_weiwei: {
+      name: "林薇薇",
+      subtitle: "远程营销一组 · 个人聊天",
+      avatar: "薇",
+      avatarColor: "av-rose",
+      iconCls: "ic-orange"
+    },
+    chat_lu: {
+      name: "陆沉舟（私行客户）",
+      subtitle: "外部联系人 · 养客神器添加",
+      avatar: "陆",
+      avatarColor: "av-purple",
+      iconCls: "ic-navy"
+    },
+    chat_ex: {
+      name: "陈浩",
+      subtitle: "微信好友 · 外部会话",
+      avatar: "陈",
+      avatarColor: "av-amber",
+      iconCls: "ic-amber"
+    },
+    chat_family: {
+      name: "相亲相爱一家人（26）",
+      subtitle: "微信群聊 · 26人",
+      avatar: "家",
+      avatarColor: "av-amber",
+      iconCls: "ic-green"
+    },
+    chat_uncle: {
+      name: "林志远（加密发件）",
+      subtitle: "陌生联系人 · 风险提示",
+      avatar: "远",
+      avatarColor: "av-rose",
+      iconCls: "ic-orange"
+    }
+  },
+
+  achievements: {
+    ach_boss_key: {
+      title: "工位影后",
+      desc: "一秒退回企业微信消息列表，领导站在背后都没看出来。",
+      hint: "在聊天框里点左上角「< 消息」返回列表。"
+    },
+    ach_aum_bomb: {
+      title: "单笔五亿炸穿排行榜",
+      desc: "拿马甲给自己买 5 个亿理财，把全行 AUM 榜干到系统卡顿。",
+      hint: "Day 1 让沈律师用马甲给自己冲 AUM 业绩。"
+    },
+    ach_audit_nuke: {
+      title: "反手送走飞单团队长",
+      desc: "把抢单画饼的张海涛连人带黑料直接送给合规部。",
+      hint: "在团队长与绿茶抢客事件中用铁证反杀。"
+    },
+    ach_ex_crush: {
+      title: "订婚宴变讨债现场",
+      desc: "花小钱买下渣男准岳父的逾期债权，礼到人不到气死他。",
+      hint: "Day 4 用债权反杀前男友陈浩。"
+    },
+    ach_mad_lit: {
+      title: "家族群发疯第一名",
+      desc: "拒绝内耗！二姑敢要钱，直接买下她租的楼当房东。",
+      hint: "Day 5 买下二姑租住的整栋公寓精准涨租。"
+    },
+    ach_money_up: {
+      title: "百亿滚雪球",
+      desc: "第一幕还没结束，手里资金就滚到了 125 亿以上。",
+      hint: "靠精准投资让可用资金突破 125 亿。"
+    },
+    ach_shen_close: {
+      title: "沈律师的偏爱",
+      desc: "嘴硬律师只对你一个人温柔，好感突破 40。",
+      hint: "多配合沈知行，Day 4 深夜下楼吃热豆花。"
+    },
+    ach_lu_close: {
+      title: "外呼打出来的顶级大佬",
+      desc: "一通 10 秒断点回访电话，把陆家嘴最难缠的陆沉舟拿捏了。",
+      hint: "在断点回访和顶楼酒局里和陆沉舟正面拉扯。"
+    },
+    ach_both: {
+      title: "时间管理大师",
+      desc: "沈知行和陆沉舟同时对你上头。",
+      hint: "沈知行 >= 35 且陆沉舟 >= 25。"
+    }
+  },
+
+  endings: {
+    end_aum_queen: {
+      badge: "第一幕 · 银行爽文隐藏结局",
+      title: "《全行传说：工位上的百亿女富婆》",
+      summary: "别人天天求爷爷告奶奶打外呼，你随手一单 5 个亿把全行 AUM 榜干穿，总行行长亲自来给你泡茶！",
+      hint: "用马甲给自己冲过 AUM 业绩，且第一幕结束时资金 >= 120 亿、低调 > 30。",
+      paragraphs: [
+        "周五下午五点，全行季度表彰大会的红榜挂在大厅正中央——远程营销一组【{NAME}】，单周新增私行 AUM 断层第一，直接甩开第二名十个亿。",
+        "以前天天催你外呼通数的张海涛被合规部请去喝茶，林薇薇灰溜溜申请调岗。而你依然悠闲地坐在工位上喝着冰美式，顺手刷着刚赚进账的几十亿分红。",
+        "沈知行发来消息：「{NAME}，第二幕二叔就要动真格了，下周咱们还继续假装打电销吗？」你回了个笑脸：『打啊，上班摸鱼看他们跳脚多好玩。』"
+      ]
+    },
+    end_shen_preview: {
+      badge: "第一幕 · 高甜心动结局",
+      title: "《沈律师的专属兜底》",
+      summary: "从接手 100 亿开始，沈知行把所有风控底牌和满腔温柔都只给了你一个人。",
+      hint: "第一幕结束时沈知行好感 >= 40 且明显高于陆沉舟。",
+      paragraphs: [
+        "周五下班外面又飘起了小雨，你刚走出银行大楼，就看见那辆熟悉的黑色迈巴赫安静地停在路边。",
+        "沈知行撑着黑伞走过来，顺手接过你的包：「林志远那边我已经布好法律防火墙了。下周不管他怎么出招，你只管往前冲，天塌下来我顶着。」",
+        "他顿了顿，耳尖微微泛红：「走吧，今天不吃豆花了，带你去吃你念叨了半个月的蟹黄面。」"
+      ]
+    },
+    end_lu_preview: {
+      badge: "第一幕 · 强强拉扯结局",
+      title: "《一通外呼，钓到资本大佬》",
+      summary: "谁能想到一次普通的 10 秒断点回访，竟然让你和寰宇资本的陆沉舟成了最强搭档！",
+      hint: "第一幕结束时陆沉舟好感 >= 30 且高于沈知行。",
+      paragraphs: [
+        "陆沉舟给你发来一段语音，背景是落地窗外的晚风声：「{NAME}，你二叔刚才找上寰宇资本，想让我联手封杀你。」",
+        "他低笑了一声，语气散漫又带着点护短的狠劲：「我直接把他的合作案扔进碎纸机了。下周开始，咱俩联手，把你二叔手里的盘子一口吞了，怎么样？」",
+        "一通营销电话打出一个百亿级盟友——全行远程客户经理里，你绝对是独一份。"
+      ]
+    },
+    end_exposed: {
+      badge: "第一幕 · 高能热搜结局",
+      title: "《藏不住了：全行都知道你有矿》",
+      summary: "出手太阔绰导致低调值跌破警戒线，现在全行都在传你是来体验生活的隐形千金！",
+      hint: "第一幕结束时低调值 <= 30。",
+      paragraphs: [
+        "才过五天，分行茶水间已经传疯了——听说远程一组那个每天准点下班的{NAME}，其实是来体验生活的百亿富婆！",
+        "沈知行发来一个扶额表情：「外公让你低调点，你倒好，恨不得把『老娘不差钱』印在工牌上。」",
+        "不过看着群里以前看不起你的人集体变脸拍马屁，你笑出了声：藏不住就不藏了，第二幕，明牌碾压！"
+      ]
+    },
+    end_rising_preview: {
+      badge: "第一幕 · 爽剧进阶结局",
+      title: "《打工逆袭：百亿首富初养成》",
+      summary: "五天之内反杀画饼团队长、绿茶同事、渣男前任和极品亲戚，账户资金稳步暴涨！",
+      hint: "顺利通关第一幕（Day 1–5）。",
+      paragraphs: [
+        "周一上午你还在为外呼通数不够被团队长骂得狗血淋头，周五傍晚你已经手握百亿资金、把所有找茬的反派收拾得服服帖帖。",
+        "手机里躺着二叔林志远的宣战消息，你关掉外呼耳机，伸了个懒腰——这才只是第一幕热身，真正的千亿商战，下周正式开席！"
+      ]
+    }
+  },
+
+  nodes: {
+    // ================= DAY 1 =================
+    n_d1_boss: {
+      day: 1,
+      chatId: "chat_boss",
+      timeLabel: "周一 10:18",
+      shortTime: "10:18",
+      messages: [
+        { text: "{NAME}，上午都十点多了，我刚看后台你有效外呼才 12 通？通话时长连 35 分钟都不到！" },
+        { text: "这个月你 AUM 缺口还差 300 万呢，林薇薇刚才都开了一笔 50 万的季季享了，你能不能上点心？" },
+        { text: "对了，你上个月一直跟进的那个王阿姨，我刚看她还没成交，要不干脆转给薇薇跟吧，别把大客户耽误在你手里了。" }
+      ],
+      choices: [
+        {
+          label: "“张总，王阿姨是我跟了半个月才聊熟的，今天下午就准备转钱买 200 万了，凭什么转给林薇薇？”",
+          hint: "直接硬刚不吃哑巴亏｜声望 +4",
+          replyText: "张总，王阿姨是我跟了半个月天天发早报才聊熟的，昨天刚说好今天下午转 200 万进来，凭什么直接划给林薇薇啊？",
+          reactions: [
+            { text: "哎呀，都是为了团队整体业绩嘛！她开口率比你高，这事就这么定了，你抓紧把外呼通数补上来，中午我再查。" },
+            { system: "你气得差点把耳机摔了，就在这时，企业微信突然弹出一条陌生好友验证通过提醒——" }
+          ],
+          effects: { rep: 4 },
+          next: "n_d1_shen_intro"
+        },
+        {
+          label: "“行，张总你说了算。”（表面笑嘻嘻，心里已经开始写辞职信）",
+          hint: "先忍一手看他表演｜低调 +3",
+          replyText: "行，张总您安排吧，我这就继续打电话。",
+          reactions: [
+            { text: "这就对了嘛，年轻人格局要大一点！今天有效外呼必须够 60 通啊。" },
+            { system: "你正对着外呼名单翻白眼，企业微信突然弹出一封新消息——" }
+          ],
+          effects: { stealth: 3 },
+          next: "n_d1_shen_intro"
+        }
+      ]
+    },
+
+    n_d1_shen_intro: {
+      day: 1,
+      chatId: "chat_shen",
+      timeLabel: "周一 10:26",
+      shortTime: "10:26",
+      messages: [
+        { text: "{NAME}你好，先别急着拉黑，我不是来买理财的，也不是推销保险的。" },
+        { text: "我叫沈知行，是你外公生前委托的私人信托律师。长话短说，说点人话：" },
+        { text: "你失散多年的首富外公留了 3000 亿家族信托，指定你为唯一候选继承人。今天起，先打 100 亿启动资金到你的匿名离岸户，给你 30 天低调练手、顺便看看你扛不扛得住事。" },
+        { text: "刚听说你们团队长在抢你客户？要不我直接把你们支行买下来，或者给你账户里转点钱冲业绩？" }
+      ],
+      choices: [
+        {
+          label: "“别买支行太招摇！先拿马甲户给我买 5 个亿理财，把全行 AUM 榜直接干爆！”",
+          hint: "【银行爽文神操作】资金 -5.0亿（买理财稳赚回流）｜声望 +15｜控盘 +10｜低调 -10｜解锁徽章",
+          replyText: "沈律师，真的假的？先别买支行，你先用马甲户走我的专属营销码买 5 个亿季季享理财！我要看今天中午全行排行榜直接炸服！",
+          reactions: [
+            { text: "……真有你的，别人拿到一百亿先买豪车，你第一反应是给自己冲银行 AUM 业绩。" },
+            { text: "行，5 个亿已经通过离岸合作户走你工号认购完毕，预计 3 分钟后全行大屏实时播报。" }
+          ],
+          effects: { money: -5.0, rep: 15, ctrl: 10, stealth: -10, shen: 8, setFlags: { self_aum_bomb: true }, achievements: ["ach_aum_bomb"] },
+          next: "n_d1_group_boom"
+        },
+        {
+          label: "“先别乱花钱！沈律师你帮我查查张海涛和林薇薇是不是经常私下抢单、飞单吃回扣。”",
+          hint: "【冷静反杀流】声望 +8｜低调 +5｜沈律师好感 +12",
+          replyText: "先别动静太大！我忍张海涛和林薇薇很久了，你既然是金牌律师，帮我查查他们俩有没有违规飞单、私下抢客户提成的证据。",
+          reactions: [
+            { text: "头脑很清醒嘛，外公果然没看错人。" },
+            { text: "给我半天时间，连他们俩私下给第三方私募飞单的流水都能给你扒得干干净净。" }
+          ],
+          effects: { rep: 8, stealth: 5, shen: 12, setFlags: { audit_route: true } },
+          next: "n_d1_group_boom"
+        },
+        {
+          label: "“100亿真到账了？行，今天下午外呼我不打了，你先把外面最好的投资标的发我看看！”",
+          hint: "【纯搞钱首富流】控盘 +12｜资金 +3.0亿（首批活期套利）｜沈律师 +6",
+          replyText: "钱真到账了？！那我还在这受什么鸟气！外呼先放一边，你把现在市面上最赚钱的短线标的整理一份发我，老娘要开始滚雪球了。",
+          reactions: [
+            { text: "爽快。已经先帮你做了一笔隔夜跨境套利，净赚 3 个亿当见面礼。重头戏标的我后天整理好发你。" }
+          ],
+          effects: { money: 3.0, ctrl: 12, shen: 6, setFlags: { pure_money: true } },
+          next: "n_d1_group_boom"
+        }
+      ]
+    },
+
+    n_d1_group_boom: {
+      day: 1,
+      chatId: "chat_group",
+      timeLabel: "周一 11:30",
+      shortTime: "11:30",
+      messages: [
+        { sender: "林薇薇", avatar: "薇", avatarColor: "av-rose", text: "哎呀张总，刚刚王阿姨那边我打通电话啦，她说信任我，准备把 200 万转到我名下呢～@{NAME} {NICK}姐你不会介意吧？[可怜]" },
+        { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "等等！！你们快看内网实时业绩大屏！！是不是系统出 BUG 了？！" },
+        { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "咱们组刚才突然冒出来一笔超级私行大单，总行私行部领导都在问怎么回事！！" },
+        { sender: "张海涛（团队长）", avatar: "张", avatarColor: "av-slate", text: "@{NAME} {NICK}！！你刚才接了什么神仙客户？！系统显示你名下资产波动直接爆表了？！" }
+      ],
+      choices: [
+        {
+          label: "在群里淡淡回一句：“哦，刚随手打了个外呼，顺便给全组点了 30 杯星巴克，大家自取。”",
+          hint: "装逼于无形｜声望 +10｜低调 -6",
+          replyText: "哦，刚随手打了个回访电话，顺手的事儿。对了，外卖到了，我请全组喝 30 杯星巴克大杯，大家下楼拿一下哈～",
+          reactions: [
+            { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "卧槽！！谢谢{NICK}姐！！姐你简直是我偶像！！" },
+            { sender: "张海涛（团队长）", avatar: "张", avatarColor: "av-slate", text: "{NICK}啊，哥平时催你通数也是为了你好！明天开早会你务必给大家分享一下外呼话术啊！" }
+          ],
+          effects: { rep: 10, stealth: -6 },
+          next: "n_d2_weiwei_dm"
+        },
+        {
+          label: "在群里艾特林薇薇：“没事，200 万送你了，反正我看不上这点小钱。”",
+          hint: "贴脸开大，气死绿茶｜声望 +12｜控盘 +5",
+          replyText: "@林薇薇 没事呀，王阿姨那 200 万送你了，反正我现在也不缺这点业绩，你慢慢跟～",
+          reactions: [
+            { sender: "林薇薇", avatar: "薇", avatarColor: "av-rose", text: "……{NICK}姐你别开玩笑了，系统肯定统计错了吧？" },
+            { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "没有错！总行刚才发喜报红头文件了！！哈哈哈哈笑死我了！" }
+          ],
+          effects: { rep: 12, ctrl: 5 },
+          next: "n_d2_weiwei_dm"
+        }
+      ]
+    },
+
+    // ================= DAY 2 =================
+    n_d2_weiwei_dm: {
+      day: 2,
+      chatId: "chat_weiwei",
+      timeLabel: "周二 10:05",
+      shortTime: "周二 10:05",
+      messages: [
+        { text: "{NICK}姐，你今天怎么还没开外呼系统呀？" },
+        { text: "昨天王阿姨那笔钱到账了，不过我刚才听张总说，你昨天那笔大单资金来源很奇怪，他已经打算往分行合规部打报告查你是不是『刷单违规』了呢。" },
+        { text: "哎呀我也是替你担心，要不你把那个神秘大客户转给我对接吧？我跟张总关系好，帮你把这事压下来呀～" }
+      ],
+      choices: [
+        {
+          label: "直接甩出沈律师刚查到的铁证：“你先担心你自己和张海涛私下飞单吃回扣的事吧。”",
+          hint: "精准核打击！｜声望 +15｜控盘 +8｜解锁徽章「反手送走飞单团队长」",
+          replyText: "巧了，我刚把张海涛和你私下给第三方私募飞单、收 85 万返点的银行流水截图发给总行合规部和纪检了。你俩现在应该快接到约谈电话了吧？",
+          reactions: [
+            { text: "？？？你胡说八道什么！你怎么可能有那种记录？！" },
+            { system: "三分钟后，林薇薇和张海涛的企业微信头像同时变成了「已暂停使用（合规核查中）」。" }
+          ],
+          effects: { rep: 15, ctrl: 8, shen: 6, setFlags: { zhang_down: true }, achievements: ["ach_audit_nuke"] },
+          next: "n_d2_lu_call"
+        },
+        {
+          label: "懒得废话，直接给总行领导发去私行大客户的真实投诉信：点名换掉张海涛",
+          hint: "降维打击｜声望 +12｜低调 +4",
+          replyText: "不用你操心啦，我那个大客户刚直接给总行私行部老总打电话投诉张海涛乱抢客户了。听说明天就换新团队长，祝你好运哦。",
+          reactions: [
+            { text: "你……你到底认识什么人啊？！" },
+            { system: "当天下午，分行下发通知：张海涛停职调岗，林薇薇取消本季度全部评优。" }
+          ],
+          effects: { rep: 12, stealth: 4, setFlags: { zhang_down: true } },
+          next: "n_d2_lu_call"
+        }
+      ]
+    },
+
+    n_d2_lu_call: {
+      day: 2,
+      chatId: "chat_lu",
+      timeLabel: "周二 14:40",
+      shortTime: "周二 14:40",
+      messages: [
+        { system: "你刚才照着【养客神器】的提示（客户浏览私行理财断点 10s），随手拨了一通例行回访电话，没想到对方刚挂电话就主动加了你的企业微信——" },
+        { text: "刚才打电话给我推销年化 3.15% 理财的小姑娘，就是你？" },
+        { text: "声音挺好听，话术也背得挺溜。不过我挺好奇的——" },
+        { text: "一个昨天刚在离岸市场动了百亿级资金的人，今天还老老实实坐工位上给人打电销呢？" }
+      ],
+      choices: [
+        {
+          label: "“陆先生说笑了，我就是个普通打工的。您刚才看理财停了 10 秒，要不要先配个 500 万试试？”",
+          hint: "影后级装傻＋敬业反撩｜陆沉舟好感 +14｜低调 +5",
+          replyText: "陆先生真爱开玩笑，我要是有百亿早躺平了还在这打外呼呀？不过既然加上了，您刚才看的季季享 3 号确实挺稳的，要不要先买个 500 万支持一下我业绩？",
+          reactions: [
+            { text: "行，装得挺像那么回事。" },
+            { text: "500 万太寒碜了，我转 5000 万挂你名下。条件只有一个——有空陪我喝杯咖啡，聊聊你背后那个 100 亿的盘子。" }
+          ],
+          effects: { lu: 14, stealth: 5, rep: 6 },
+          next: "n_d3_shen_invest"
+        },
+        {
+          label: "“陆总查我查得挺快啊？既然看穿了，那别聊 3.15% 了，聊点几个亿的大生意？”",
+          hint: "强强正面硬刚！｜陆沉舟好感 +16｜控盘 +8｜低调 -6",
+          replyText: "陆总，寰宇资本的掌权人亲自看银行基础理财，也不像来买季季享的吧？既然被你看穿了，那明人不说暗话，聊点几十亿的生意？",
+          reactions: [
+            { text: "有意思，比我想象中胆子大得多。" },
+            { text: "加个星标吧{NAME}，这周四晚上，我请你见识一下陆家嘴真正的牌桌。" }
+          ],
+          effects: { lu: 16, ctrl: 8, stealth: -6 },
+          next: "n_d3_shen_invest"
+        }
+      ]
+    },
+
+    // ================= DAY 3 =================
+    n_d3_shen_invest: {
+      day: 3,
+      chatId: "chat_shen",
+      timeLabel: "周三 11:15",
+      shortTime: "周三 11:15",
+      messages: [
+        { text: "这两天职场里的苍蝇拍得挺爽吧？不过提醒你一句，外公的 30 天考核最看重的是『钱生钱』。" },
+        { text: "我让投研团队挑了三个 48 小时就能见利润的大活儿，你挑一个干：" },
+        { text: "① 35 亿抄底陆家嘴一栋烂尾甲级写字楼（稳赚 22 亿，还能当包租婆）；\n② 25 亿救一家被大厂打压的女性 AI 芯片团队（估值翻倍赚 28 亿，名声极好）；\n③ 30 亿高杠杆做空一家造假上市的医美妖股（暴赚 36 亿，但动静极大容易暴露）。" }
+      ],
+      choices: [
+        {
+          label: "选 ①：35 亿抄底陆家嘴写字楼！顺手把顶楼留出来当我的摸鱼基地",
+          hint: "稳健暴赚｜资金 +22.0亿｜控盘 +15｜低调 +2",
+          replyText: "买楼！中国人刻在 DNA 里的安全感！把顶楼留出来给我当私人休息室，以后谁再敢在我楼里压榨打工人，直接停他电梯。",
+          reactions: [
+            { text: "已经签完股权转让了。刚过户完就有两家跨国投行来问租，账面直接浮盈 22 亿。包租婆，恭喜。" }
+          ],
+          effects: { money: 22.0, ctrl: 15, stealth: 2 },
+          next: "n_d4_ex_chen"
+        },
+        {
+          label: "选 ②：25 亿力挺女性 AI 芯片团队！顺便打那群傲慢大厂的脸",
+          hint: "高回报＋好口碑｜资金 +28.0亿｜声望 +15｜陆沉舟刮目相看 +10",
+          replyText: "投她们 25 亿！最烦大厂拿资历欺负认真做技术的女生了，钱我来出，让她们放心把专利砸出来！",
+          reactions: [
+            { text: "专利一发布，估值直接翻了三倍，你净赚 28 亿！连陆沉舟都托人来问这家公司背后的神秘投资人是谁。" }
+          ],
+          effects: { money: 28.0, rep: 15, ctrl: 10, lu: 10 },
+          next: "n_d4_ex_chen"
+        },
+        {
+          label: "选 ③：30 亿直接做空造假医美股！玩的就是心跳",
+          hint: "暴力套现｜资金 +36.0亿｜声望 +10｜低调 -16（高调预警）",
+          replyText: "干它！把造假证据一起甩给市场，明天开盘我要看它一字跌停，顺便赚它 36 个亿！",
+          reactions: [
+            { text: "太狠了……今天上午直接跌停熔断，36 亿已经落袋。不过财经媒体全在扒这波空头是谁，你最近可得低调点！" }
+          ],
+          effects: { money: 36.0, rep: 10, ctrl: 8, stealth: -16, lu: 6 },
+          next: "n_d4_ex_chen"
+        }
+      ]
+    },
+
+    // ================= DAY 4 =================
+    n_d4_ex_chen: {
+      day: 4,
+      chatId: "chat_ex",
+      timeLabel: "周四 12:20",
+      shortTime: "周四 12:20",
+      messages: [
+        { text: "{NAME}，好久没联系了，听说你还在银行天天打电话求别人买理财呢？挺辛苦的吧。" },
+        { text: "我这周六在君悦大酒店办订婚宴，我未婚妻家是做建材生意的，一桌酒席两万八，发你个电子请柬来沾沾喜气呗？" },
+        { text: "放心，知道你一个月工资不高，份子钱就不用你随了，来吃顿好的就行哈哈哈哈。" },
+        { system: "【沈知行私信插播】：刚帮你顺手查了一下，他准岳父的盛华建材早快破产了，欠银行 1.2 亿逾期贷款，周六订婚宴就是为了骗亲戚借钱周转的。" }
+      ],
+      choices: [
+        {
+          label: "花 1.5 亿买下他准岳父全部逾期债权，周六直接让法务带着封条去订婚宴贺喜！",
+          hint: "终极爽文打脸！｜资金 -1.5亿｜声望 +15｜低调 -10｜解锁徽章「订婚宴变讨债现场」",
+          replyText: "份子钱我肯定随啊陈浩，不用替我省钱。我刚花 1.5 亿把你准岳父的逾期债权全买下来了，周六订婚宴，我让律师带着法院封条亲自去给你们敬酒。",
+          reactions: [
+            { text: "？？？你疯了吧？吹什么牛呢？" },
+            { text: "等等！！我岳父刚打电话说银行债权被神秘大佬买断了，账户全被冻结了！！{NAME}你别开玩笑，真是你干的？！" },
+            { system: "你反手把他拉进了黑名单，世界清静了。" }
+          ],
+          effects: { money: -1.5, rep: 15, stealth: -10, setFlags: { ex_humiliated: true }, achievements: ["ach_ex_crush"] },
+          next: "n_d4_night_shen"
+        },
+        {
+          label: "懒得花冤枉钱，直接发条消息戳穿他准岳父破产，顺手截胡他家最后 5 亿大单",
+          hint: "又省钱又暴赚｜资金 +4.5亿｜控盘 +10｜低调 +4",
+          replyText: "别装大款了，你准岳父盛华建材欠 1.2 亿逾期快成老赖的事全城都知道了。对了，他指望救命的那个 5 亿基建单子刚被我截胡了，祝你们百年好合，拜拜。",
+          reactions: [
+            { text: "你从哪听来的谣言？！……喂？怎么发消息被拒收了？！" }
+          ],
+          effects: { money: 4.5, ctrl: 10, stealth: 4, setFlags: { ex_humiliated: true } },
+          next: "n_d4_night_shen"
+        }
+      ]
+    },
+
+    n_d4_night_shen: {
+      day: 4,
+      chatId: "chat_shen",
+      timeLabel: "周四 21:20",
+      shortTime: "21:20",
+      messages: [
+        { text: "下班了吧？外面下雨了。" },
+        { text: "我刚顺路买了你以前在朋友圈发过的那家桂花热豆花，车停在你们银行楼下东门。不忙的话，下来吃口热的我送你回家？" },
+        { system: "与此同时，陆沉舟也发来一条消息：「国金顶楼露台，82 年拉菲醒好了，下来聊聊那笔 50 亿的合作？」" }
+      ],
+      choices: [
+        {
+          label: "下楼找沈知行：雨夜车里吃热豆花，听他讲讲为什么对我这么好",
+          hint: "【沈知行高甜线】沈律师好感 +20｜低调 +3",
+          replyText: "等我五分钟马上下来！沈大律师，你该不会冒雨在楼下等我很久了吧？",
+          reactions: [
+            { text: "也没多久，刚把豆花捂热。" },
+            { system: "车里暖气很足，沈知行把西装外套盖在你腿上，低声告诉你：五年前外公资助过一个交不起法学院学费的穷学生，就是他。他等了五年，才亲手把这份信托交到你手里。" },
+            { text: "以后不管谁欺负你，都不用走流程，直接告诉我。" }
+          ],
+          effects: { shen: 20, stealth: 3 },
+          next: "n_d5_family"
+        },
+        {
+          label: "回绝沈律师，赴陆沉舟的国金顶楼酒局：倒要看看这位大佬有多难缠",
+          hint: "【陆沉舟强强线】陆总好感 +22｜控盘 +8",
+          replyText: "沈律师抱歉呀，今晚临时要见个重要资方，豆花下次我请你吃双份！",
+          reactions: [
+            { text: "……是陆沉舟吧？行，注意安全，有事随时打我电话。" }
+          ],
+          effects: { lu: 22, ctrl: 8 },
+          next: "n_d4_lu_rooftop"
+        },
+        {
+          label: "谁也不约！回大平层敷面膜点小龙虾，男人只会影响我搞钱的速度",
+          hint: "【搞钱独美线】资金 +3.0亿｜控盘 +8｜沈、陆各 +6（越冷淡越上头）",
+          replyText: "不啦沈律师，今晚我只想回家敷面膜嗦小龙虾复盘账本，谁都不约！你也早点回去休息～",
+          reactions: [
+            { text: "行吧，那我把豆花放你家小区门卫了，记得趁热拿。真拿你没办法。" }
+          ],
+          effects: { money: 3.0, ctrl: 8, shen: 6, lu: 6 },
+          next: "n_d5_family"
+        }
+      ]
+    },
+
+    n_d4_lu_rooftop: {
+      day: 4,
+      chatId: "chat_lu",
+      timeLabel: "周四 22:05",
+      shortTime: "22:05",
+      messages: [
+        { system: "国金顶楼露台风很大，陆沉舟随手把黑色风衣披在你肩上，晃着红酒杯笑得又坏又苏。" },
+        { text: "刚才我可看见沈知行那辆迈巴赫在楼下停了半小时，你为了来见我，放了他鸽子？" },
+        { text: "放心，我不是来拆穿你身份的。我是来问你——你那位野心勃勃的二叔林志远已经开始查你了，要不要咱俩联手，直接把他踢出局？" }
+      ],
+      choices: [
+        {
+          label: "“行啊陆总，合作可以，不过利益得我六你四。”",
+          hint: "女王气场拉满｜陆总 +8｜控盘 +6",
+          replyText: "合作可以，不过我二叔手里那块肥肉，我六你四。陆总没意见吧？",
+          reactions: [
+            { text: "哈哈哈，行，听你的。跟聪明又贪心的女人合作，才有意思。" }
+          ],
+          effects: { lu: 8, ctrl: 6 },
+          next: "n_d5_family"
+        }
+      ]
+    },
+
+    // ================= DAY 5 =================
+    n_d5_family: {
+      day: 5,
+      chatId: "chat_family",
+      timeLabel: "周五 09:40",
+      shortTime: "周五 09:40",
+      messages: [
+        { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "@{NAME} 听你妈说你在银行发大财拿巨额奖金了？" },
+        { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "女孩子留那么多钱干嘛，以后还不是便宜婆家！你表哥下个月结婚还差 200 万买婚房，顺便把他那 40 万网贷也还了，都是一家人，今天下午打我卡上啊！" },
+        { sender: "三舅妈", avatar: "舅", avatarColor: "av-slate", text: "就是呀{NICK}，发财了可不能忘本，赶紧帮衬帮衬你表哥嘛！" }
+      ],
+      choices: [
+        {
+          label: "直接发疯开怼！顺手花 8000 万买下二姑租住的整栋公寓，下个月房租翻倍",
+          hint: "极致解压！｜资金 -0.8亿｜声望 +10｜低调 -6｜解锁徽章「家族群发疯第一名」",
+          replyText: "二姑，我钱是我凭本事赚的，凭什么拿去填表哥赌博网贷的无底洞？对了，你们家租的那栋公寓我刚整栋买下来了，下个月房租翻倍，不交就麻溜搬走！",
+          reactions: [
+            { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "刘珊你个没良心的白眼狼！！……等等，房东刚发消息说整栋楼换老板了？！" },
+            { system: "你潇洒退出群聊，顺手把二姑拉黑。" }
+          ],
+          effects: { money: -0.8, rep: 10, stealth: -6, achievements: ["ach_mad_lit"] },
+          next: "n_d5_uncle"
+        },
+        {
+          label: "微笑说“借可以”，让沈律师发去铁血抵押合同，送表哥去物流园搬砖还债",
+          hint: "合法合规拿捏｜控盘 +6｜沈律师 +6",
+          replyText: "行啊二姑，借 200 万没问题，我让律师把正规抵押合同发群里了。表哥签完字明天去我投资的物流园搬砖抵利息，干满十年两清！",
+          reactions: [
+            { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "啊？一家人还签什么合同……那、那算了，我们再想想办法。" }
+          ],
+          effects: { ctrl: 6, shen: 6 },
+          next: "n_d5_uncle"
+        },
+        {
+          label: "直接退群拉黑，反手匿名给外公母校捐 1 个亿建图书馆",
+          hint: "格局拉满｜资金 -1.0亿｜声望 +16｜低调 +4",
+          replyText: "给外公母校捐 1 个亿我都乐意，给你们？一分没有。退群了，各自安好。",
+          reactions: [
+            { system: "你退出了群聊「相亲相爱一家人（26）」。" }
+          ],
+          effects: { money: -1.0, rep: 16, stealth: 4 },
+          next: "n_d5_uncle"
+        }
+      ]
+    },
+
+    n_d5_uncle: {
+      day: 5,
+      chatId: "chat_uncle",
+      timeLabel: "周五 17:10",
+      shortTime: "17:10",
+      messages: [
+        { text: "别以为藏在银行工位里打外呼，我就查不到你是谁。" },
+        { text: "老头子把 100 亿给了你这个黄毛丫头，真是老糊涂了。下周一开始，我会动用林氏集团全部银行授信和媒体，把你的公司和帮手连根拔起。" },
+        { text: "识相的，周一之前把信托密钥交出来，二叔还能赏你一千万养老。" }
+      ],
+      choices: [
+        {
+          label: "“一千万打发要饭的呢？二叔，洗干净脖子等我收编林氏集团吧！”",
+          hint: "霸气宣战 · 结算第一幕结局",
+          replyText: "一千万留着给你自己请辩护律师吧。下周一，第二幕开战，看谁先把谁送进去！",
+          reactions: [
+            { text: "好，有种。下周一走着瞧！" }
+          ],
+          effects: { rep: 5, ctrl: 5 },
+          next: "EVAL_ACT1_END"
+        },
+        {
+          label: "“谢谢二叔提醒，聊天记录已经同步给信托委员会和沈律师了，下周见。”",
+          hint: "冷静布局 · 结算第一幕结局",
+          replyText: "不打扰二叔跳脚了，威胁证据已录屏存档，同步抄送信托委员会。下周见～",
+          reactions: [
+            { text: "……哼，牙尖嘴利。" }
+          ],
+          effects: { stealth: 5, shen: 5 },
+          next: "EVAL_ACT1_END"
+        }
+      ]
+    }
+  }
+};
+</script>
+  <script>(function () {
+  var SAVE_KEY = "wecom_rm_heir_save_v3";
+  var META_KEY = "wecom_rm_heir_meta_v3";
+
+  var memStore = {};
+  function safeGet(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; }
+  }
+  function safeSet(k, v) {
+    memStore[k] = v;
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+  }
+  function safeDel(k) {
+    delete memStore[k];
+    try { window.localStorage.removeItem(k); } catch (e) {}
+  }
+
+  function defaultState(name) {
+    return {
+      playerName: name || "刘珊",
+      day: 1,
+      money: 100.0,
+      rep: 10,
+      ctrl: 5,
+      stealth: 95,
+      shen: 15,
+      lu: 0,
+      flags: {},
+      currentNode: "n_d1_boss",
+      chats: {},        // { chatId: { messages: [...], unread: 0, lastText: "", lastTime: "", updatedAt: 0 } }
+      ended: false,
+      endingId: null,
+      endingChatId: null
+    };
+  }
+
+  function defaultMeta() {
+    return {
+      endings: {},
+      achievements: {},
+      runs: 0,
+      lastPlayerName: "刘珊"
+    };
+  }
+
+  function loadMeta() {
+    try {
+      var raw = safeGet(META_KEY);
+      return raw ? Object.assign(defaultMeta(), JSON.parse(raw)) : defaultMeta();
+    } catch (e) {
+      return defaultMeta();
+    }
+  }
+
+  function saveMeta() { safeSet(META_KEY, JSON.stringify(meta)); }
+
+  function loadSave() {
+    try {
+      var raw = safeGet(SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function persistSave() {
+    if (state) safeSet(SAVE_KEY, JSON.stringify(state));
+  }
+
+  var meta = loadMeta();
+  var state = loadSave();
+  var activeTab = "msg";
+  var openChatId = null;     // 当前打开的剧情 chatId 或 decoyId
+  var openChatKind = null;   // "story" | "decoy"
+  var pushTargetChatId = null;
+  var pushTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmt(text) {
+    var n = (state && state.playerName) || meta.lastPlayerName || "刘珊";
+    var nick = n.length >= 2 ? (n.slice(-1) + n.slice(-1)) : n;
+    return esc(String(text || "").replace(/\{NAME\}/g, n).replace(/\{NICK\}/g, nick));
+  }
+
+  function showToast(msg, tag) {
+    var stack = $("toastLayer");
+    var el = document.createElement("div");
+    el.className = "toast";
+    el.innerHTML = "<span>" + esc(msg) + "</span><span class='toast-tag'>" + esc(tag || "提醒") + "</span>";
+    stack.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.25s";
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+    }, 2400);
+  }
+
+  function showPushBanner(chatId, previewText) {
+    var ch = window.GAME_DATA.chats[chatId];
+    if (!ch) return;
+    pushTargetChatId = chatId;
+    var av = $("pushAvatar");
+    av.className = "chat-avatar " + (ch.avatarColor || "av-blue");
+    av.textContent = ch.avatar || "讯";
+    $("pushSender").textContent = ch.name;
+    $("pushText").textContent = fmt(previewText).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    $("pushBanner").classList.add("show");
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () {
+      $("pushBanner").classList.remove("show");
+    }, 4500);
+  }
+
+  function unlockAchievement(id) {
+    var ach = window.GAME_DATA.achievements[id];
+    if (!ach) return;
+    if (!meta.achievements[id]) {
+      meta.achievements[id] = Date.now();
+      saveMeta();
+      showToast("达成徽章：" + ach.title, "徽章");
+    }
+  }
+
+  function unlockEnding(id) {
+    if (!meta.endings[id]) {
+      meta.endings[id] = Date.now();
+      saveMeta();
+    }
+  }
+
+  function ensureChatBucket(chatId) {
+    if (!state.chats[chatId]) {
+      state.chats[chatId] = { messages: [], unread: 0, lastText: "", lastTime: "", updatedAt: 0 };
+    }
+    return state.chats[chatId];
+  }
+
+  function deliverNodeMessages(nodeId, silent) {
+    var node = window.GAME_DATA.nodes[nodeId];
+    if (!node) return;
+    var bucket = ensureChatBucket(node.chatId);
+    if (node.day && node.day !== state.day) {
+      state.day = node.day;
+    }
+    if (node.timeLabel) {
+      bucket.messages.push({ type: "time", text: node.timeLabel });
+    }
+    var lastPreview = "";
+    (node.messages || []).forEach(function (m) {
+      if (m.system) {
+        bucket.messages.push({ type: "sys", text: m.system });
+      } else {
+        bucket.messages.push({
+          type: "in",
+          sender: m.sender || window.GAME_DATA.chats[node.chatId].name,
+          avatar: m.avatar || window.GAME_DATA.chats[node.chatId].avatar,
+          avatarColor: m.avatarColor || window.GAME_DATA.chats[node.chatId].avatarColor,
+          text: m.text
+        });
+        lastPreview = m.text;
+      }
+    });
+    bucket.lastText = lastPreview || "新消息";
+    bucket.lastTime = node.shortTime || ("Day " + state.day);
+    bucket.updatedAt = Date.now();
+
+    var isCurrentlyViewing = (openChatKind === "story" && openChatId === node.chatId);
+    if (!isCurrentlyViewing) {
+      bucket.unread = (bucket.unread || 0) + (node.messages ? node.messages.filter(function (x) { return !x.system; }).length : 1);
+      if (!silent) {
+        showPushBanner(node.chatId, lastPreview);
+      }
+    }
+  }
+
+  function initGameIfNeeded(customName) {
+    if (!state) {
+      state = defaultState(customName || meta.lastPlayerName);
+      // 初始同时投递一条部门大群的铺垫消息，让列表一开始就超像真实企业微信
+      var grp = ensureChatBucket("chat_group");
+      grp.messages.push({ type: "time", text: "今天 09:20" });
+      grp.messages.push({
+        type: "in",
+        sender: "林薇薇",
+        avatar: "薇",
+        avatarColor: "av-rose",
+        text: "早呀姐妹们～刚开了一笔 50 万的季季享，今天指标稳了一半啦[开心]"
+      });
+      grp.lastText = "林薇薇：早呀姐妹们～刚开了一笔 50 万的季季享...";
+      grp.lastTime = "09:20";
+      grp.updatedAt = Date.now() - 5000;
+      grp.unread = 0;
+
+      deliverNodeMessages(state.currentNode, true);
+      persistSave();
+    }
+  }
+
+  function restartGame(customName) {
+    var name = (customName || meta.lastPlayerName || "刘珊").trim() || "刘珊";
+    meta.lastPlayerName = name;
+    saveMeta();
+    safeDel(SAVE_KEY);
+    state = null;
+    openChatId = null;
+    openChatKind = null;
+    $("chatScreen").classList.remove("open");
+    initGameIfNeeded(name);
+    updateBadges();
+    switchTab("msg");
+    showToast("已开启新周目，点击红点消息开聊！", "新开局");
+  }
+
+  function updateBadges() {
+    var total = 1; // 养客神器固定1条
+    if (state && state.chats) {
+      Object.keys(state.chats).forEach(function (cid) {
+        total += (state.chats[cid].unread || 0);
+      });
+    }
+    $("topUnreadBadge").textContent = String(total);
+    $("tabUnreadBadge").textContent = String(total);
+  }
+
+  function updateChatKPI() {
+    if (!state) return;
+    $("kMoney").textContent = state.money.toFixed(1) + "亿";
+    $("kRep").textContent = String(Math.round(state.rep));
+    $("kCtrl").textContent = String(Math.round(state.ctrl));
+    $("kStealth").textContent = String(Math.round(state.stealth));
+    $("kStealthWrap").classList.toggle("danger", state.stealth <= 35);
+    $("kDay").textContent = state.day + "/5";
+  }
+
+  // 1:1 复刻截图里的银行企业微信日常应用（全部可点开当防老板挡箭牌）
+  var DECOY_CHATS = [
+    {
+      id: "decoy_1n",
+      name: "1+N物料库",
+      iconText: "1+N",
+      iconCls: "ic-orange",
+      dot: true,
+      time: "12:00",
+      preview: "[4条] 提醒您发朋友圈啦",
+      messages: [
+        { time: "今天 12:00", title: "午间获客话术", text: "提醒您发朋友圈啦：年底资金规划正当时，稳健配置方案已上传至物料库。" }
+      ]
+    },
+    {
+      id: "decoy_yk",
+      name: "养客神器",
+      iconText: "养客",
+      iconCls: "ic-green",
+      badge: 1,
+      time: "11:25",
+      preview: "理财产品浏览断点 10s",
+      messages: [
+        { time: "今天 11:25", title: "客户浏览轨迹提醒", text: "客户【陆*先生】刚刚查看了《私行尊享季季享》产品页，停留 10s，建议及时外呼跟进。" }
+      ]
+    },
+    {
+      id: "decoy_news",
+      name: "行业资讯",
+      iconText: "资讯",
+      iconCls: "ic-yellow",
+      time: "10:52",
+      preview: "行业投顾：37岁银行员工已经开始考虑内退了",
+      messages: [
+        { time: "今天 10:52", title: "今日投顾精选", text: "1. 行业投顾：37岁银行员工已经开始考虑内退了\n2. 年末银行揽储与 AUM 冲刺观察\n3. 高净值客户家族信托配置需求持续攀升" }
+      ]
+    },
+    {
+      id: "decoy_moment",
+      name: "客户朋友圈",
+      iconText: "圈子",
+      iconCls: "ic-green",
+      time: "8:53",
+      preview: "【12月9日早报】日出有光，早报有料，平安银行与您...",
+      messages: [
+        { time: "今天 08:53", title: "12月9日早报", text: "日出有光，早报有料。今日A股小幅高开，消费与算力板块活跃，可结合客户风险偏好做好配置建议。" }
+      ]
+    },
+    {
+      id: "decoy_cal",
+      name: "接触日历",
+      iconText: "日历",
+      iconCls: "ic-blue",
+      time: "8:53",
+      preview: "物料提醒通知",
+      messages: [
+        { time: "今天 08:53", title: "本周外呼跟进提醒", text: "本周共有 6 位潜力客户理财即将到期，请及时预约续作。" }
+      ]
+    },
+    {
+      id: "decoy_commute",
+      name: "通勤提醒",
+      iconText: "通勤",
+      iconCls: "ic-amber",
+      time: "8:15",
+      preview: "雷电黄色预警生效中，出行避开大树。点击查看最佳...",
+      messages: [
+        { time: "今天 08:15", title: "天气提示", text: "预计傍晚有短时阵雨，下班记得带伞。" }
+      ]
+    },
+    {
+      id: "decoy_wecom",
+      name: "企业微信团队",
+      iconText: "企微",
+      iconCls: "ic-white",
+      time: "昨天",
+      preview: "登录操作通知",
+      messages: [
+        { time: "昨天 09:04", title: "安全登录通知", text: "你的企业微信账号已在新设备（iPhone）登录。" }
+      ]
+    },
+    {
+      id: "decoy_mass",
+      name: "群发助手",
+      iconText: "群发",
+      iconCls: "ic-green",
+      time: "昨天",
+      preview: "管理员通知你群发消息给客户",
+      messages: [
+        { time: "昨天 17:30", title: "群发任务", text: "管理员已下发《年末稳健理财推荐》群发任务，请及时发送给客户。" }
+      ]
+    }
+  ];
+
+  function getActiveNodeChatId() {
+    if (!state || state.ended) return null;
+    var node = window.GAME_DATA.nodes[state.currentNode];
+    return node ? node.chatId : null;
+  }
+
+  function renderMsgTab() {
+    initGameIfNeeded();
+    var activeChatId = getActiveNodeChatId();
+
+    // 整理已激活的剧情联系人，按“当前待回复 > 有未读 > 最近更新”排序
+    var storyChatIds = Object.keys(state.chats).filter(function (cid) {
+      return state.chats[cid] && state.chats[cid].messages && state.chats[cid].messages.length > 0;
+    });
+    storyChatIds.sort(function (a, b) {
+      if (a === activeChatId) return -1;
+      if (b === activeChatId) return 1;
+      var ua = state.chats[a].unread || 0;
+      var ub = state.chats[b].unread || 0;
+      if (ua !== ub) return ub - ua;
+      return (state.chats[b].updatedAt || 0) - (state.chats[a].updatedAt || 0);
+    });
+
+    var html = "<div class='msg-list'>";
+
+    storyChatIds.forEach(function (cid) {
+      var ch = window.GAME_DATA.chats[cid];
+      var bucket = state.chats[cid];
+      if (!ch || !bucket) return;
+      var isPending = (cid === activeChatId);
+      var badgeHtml = bucket.unread > 0
+        ? "<span class='icon-badge'>" + bucket.unread + "</span>"
+        : (isPending ? "<span class='icon-dot'></span>" : "");
+      var tagHtml = isPending ? "<span class='msg-tag-inline'>[待回复]</span> " : "";
+
+      html += ""
+        + "<button class='msg-row " + (isPending ? "pinned" : "") + "' data-story-chat='" + cid + "' type='button'>"
+        + "  <div class='msg-icon-wrap'>"
+        + "    <div class='app-icon " + (ch.iconCls || "ic-blue") + "'>" + esc(ch.avatar) + "</div>"
+        +      badgeHtml
+        + "  </div>"
+        + "  <div class='msg-body'>"
+        + "    <div class='msg-top'>"
+        + "      <span class='msg-name'>" + esc(ch.name) + "</span>"
+        + "      <span class='msg-time'>" + esc(bucket.lastTime || "刚刚") + "</span>"
+        + "    </div>"
+        + "    <div class='msg-bottom'>"
+        + "      <span class='msg-preview'>" + tagHtml + fmt(bucket.lastText) + "</span>"
+        + "    </div>"
+        + "  </div>"
+        + "</button>";
+    });
+
+    // 紧接着渲染逼真的银行企业微信日常应用
+    DECOY_CHATS.forEach(function (c) {
+      var badgeHtml = c.badge
+        ? "<span class='icon-badge'>" + c.badge + "</span>"
+        : (c.dot ? "<span class='icon-dot'></span>" : "");
+      html += ""
+        + "<button class='msg-row' data-decoy='" + c.id + "' type='button'>"
+        + "  <div class='msg-icon-wrap'>"
+        + "    <div class='app-icon " + c.iconCls + "'>" + esc(c.iconText) + "</div>"
+        +      badgeHtml
+        + "  </div>"
+        + "  <div class='msg-body'>"
+        + "    <div class='msg-top'>"
+        + "      <span class='msg-name'>" + esc(c.name) + "</span>"
+        + "      <span class='msg-time'>" + esc(c.time) + "</span>"
+        + "    </div>"
+        + "    <div class='msg-bottom'>"
+        + "      <span class='msg-preview'>" + esc(c.preview) + "</span>"
+        + "    </div>"
+        + "  </div>"
+        + "</button>";
+    });
+
+    html += "</div>";
+    $("tabContent").innerHTML = html;
+
+    var sBtns = $("tabContent").querySelectorAll("[data-story-chat]");
+    for (var i = 0; i < sBtns.length; i++) {
+      (function (btn) {
+        btn.addEventListener("click", function () {
+          openStoryChat(btn.getAttribute("data-story-chat"));
+        });
+      })(sBtns[i]);
+    }
+    var dBtns = $("tabContent").querySelectorAll("[data-decoy]");
+    for (var j = 0; j < dBtns.length; j++) {
+      (function (btn) {
+        btn.addEventListener("click", function () {
+          openDecoyChat(btn.getAttribute("data-decoy"));
+        });
+      })(dBtns[j]);
+    }
+  }
+
+  function renderDocTab() {
+    var curName = (state && state.playerName) || meta.lastPlayerName || "刘珊";
+    var html = ""
+      + "<div class='panel-pad'>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>主角姓名设置</span><span style='font-size:12px;color:#6b7280;'>即时生效</span></div>"
+      + "    <p style='font-size:13px;color:#6b7280;margin:0 0 10px;'>修改后所有聊天对话里的称呼都会自动更新。</p>"
+      + "    <input class='ios-input' id='docNameInput' type='text' maxlength='12' value='" + esc(curName) + "' />"
+      + "    <button class='we-btn' id='btnSaveName' type='button' style='margin-top:10px;'>保存姓名</button>"
+      + "  </div>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>怎么玩 & 防老板指南</span></div>"
+      + "    <p style='font-size:13px;color:#4b5563;margin:0;line-height:1.7;'>"
+      + "      1. 剧情靠<strong>不同人的企业微信聊天框</strong>推进！谁头上冒红点/写着<strong>[待回复]</strong>就点进去聊。<br/>"
+      + "      2. 聊完一个人，顶部会弹出新消息横幅，点横幅就能直接切到下一个人的聊天框。<br/>"
+      + "      3. 老板走过来时点左上角<strong>「&lt; 消息」</strong>一秒退回企业微信列表，顺手点进「养客神器」「行业资讯」毫无破绽。"
+      + "    </p>"
+      + "  </div>"
+      + "</div>";
+    $("tabContent").innerHTML = html;
+    $("btnSaveName").addEventListener("click", function () {
+      var val = ($("docNameInput").value || "").trim() || "刘珊";
+      meta.lastPlayerName = val;
+      saveMeta();
+      if (state) {
+        state.playerName = val;
+        persistSave();
+      }
+      showToast("主角已改为：" + val, "已保存");
+    });
+  }
+
+  function renderContactsTab() {
+    var shen = state ? Math.round(state.shen) : 15;
+    var lu = state ? Math.round(state.lu) : 0;
+    var zhangStatus = (state && state.flags.zhang_down) ? "已被停职查办" : "天天催外呼";
+    var chenStatus = (state && state.flags.ex_humiliated) ? "颜面扫地" : "还在装大款";
+
+    var html = ""
+      + "<div class='panel-pad'>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>核心人物（点击可回顾聊天）</span></div>"
+      + "    <div class='contact-row' data-jump='chat_shen' style='cursor:pointer;'>"
+      + "      <div class='chat-avatar av-blue'>沈</div>"
+      + "      <div class='contact-info'><div class='contact-name'>沈知行</div><div class='contact-desc'>家族信托律师 · 嘴毒心软护短狂魔</div></div>"
+      + "      <span class='contact-score'>好感 " + shen + "</span>"
+      + "    </div>"
+      + "    <div class='contact-row' data-jump='chat_lu' style='cursor:pointer;'>"
+      + "      <div class='chat-avatar av-purple'>陆</div>"
+      + "      <div class='contact-info'><div class='contact-name'>陆沉舟</div><div class='contact-desc'>神秘私行大佬 · 外呼打出来的顶级资本</div></div>"
+      + "      <span class='contact-score'>好感 " + lu + "</span>"
+      + "    </div>"
+      + "  </div>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>职场与生活关系网</span></div>"
+      + "    <div class='contact-row'>"
+      + "      <div class='chat-avatar av-slate'>张</div>"
+      + "      <div class='contact-info'><div class='contact-name'>张海涛</div><div class='contact-desc'>远程团队长 · 催外呼画大饼专业户</div></div>"
+      + "      <span class='contact-score'>" + zhangStatus + "</span>"
+      + "    </div>"
+      + "    <div class='contact-row'>"
+      + "      <div class='chat-avatar av-rose'>薇</div>"
+      + "      <div class='contact-info'><div class='contact-name'>林薇薇</div><div class='contact-desc'>同组同事 · 抢大客户专业绿茶</div></div>"
+      + "      <span class='contact-score'>茶艺满级</span>"
+      + "    </div>"
+      + "    <div class='contact-row'>"
+      + "      <div class='chat-avatar av-amber'>陈</div>"
+      + "      <div class='contact-info'><div class='contact-name'>陈浩</div><div class='contact-desc'>前男友 · 嫌你打电话没出息的势利眼</div></div>"
+      + "      <span class='contact-score'>" + chenStatus + "</span>"
+      + "    </div>"
+      + "  </div>"
+      + "</div>";
+    $("tabContent").innerHTML = html;
+
+    var jumps = $("tabContent").querySelectorAll("[data-jump]");
+    for (var i = 0; i < jumps.length; i++) {
+      (function (el) {
+        el.addEventListener("click", function () {
+          var cid = el.getAttribute("data-jump");
+          if (state && state.chats[cid] && state.chats[cid].messages.length) {
+            openStoryChat(cid);
+          } else {
+            showToast("还没和 TA 聊上天，先推进主线消息吧！", "提示");
+          }
+        });
+      })(jumps[i]);
+    }
+  }
+
+  function renderWorkTab() {
+    var m = state ? state.money.toFixed(1) + "亿" : "100.0亿";
+    var r = state ? Math.round(state.rep) : 10;
+    var c = state ? Math.round(state.ctrl) : 5;
+    var s = state ? Math.round(state.stealth) : 95;
+    var achs = window.GAME_DATA.achievements;
+    var achList = Object.keys(achs).map(function (id) {
+      var a = achs[id];
+      var ok = Boolean(meta.achievements[id]);
+      return "<div class='archive-item " + (ok ? "unlocked" : "") + "'>"
+        + "<div style='font-size:13.5px;font-weight:600;'>" + (ok ? "★ " + esc(a.title) : "☆ 未解锁徽章") + "</div>"
+        + "<div style='font-size:12px;color:#6b7280;margin-top:2px;'>" + esc(ok ? a.desc : a.hint) + "</div>"
+        + "</div>";
+    }).join("");
+
+    var html = ""
+      + "<div class='panel-pad'>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>个人业绩与秘密资产（Day " + (state ? state.day : 1) + "/5）</span></div>"
+      + "    <div class='stat-grid'>"
+      + "      <div class='stat-box'><div class='stat-box-label'>秘密可用资金</div><div class='stat-box-val' style='color:#0f766e;'>" + m + "</div></div>"
+      + "      <div class='stat-box'><div class='stat-box-label'>行内声望</div><div class='stat-box-val'>" + r + "</div></div>"
+      + "      <div class='stat-box'><div class='stat-box-label'>资本控盘</div><div class='stat-box-val'>" + c + "</div></div>"
+      + "      <div class='stat-box'><div class='stat-box-label'>低调隐蔽</div><div class='stat-box-val'>" + s + "</div></div>"
+      + "    </div>"
+      + "  </div>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>绩效徽章（" + Object.keys(meta.achievements).length + "/" + Object.keys(achs).length + "）</span></div>"
+      +      achList
+      + "  </div>"
+      + "</div>";
+    $("tabContent").innerHTML = html;
+  }
+
+  function renderMeTab() {
+    var endings = window.GAME_DATA.endings;
+    var endHtml = Object.keys(endings).map(function (id) {
+      var e = endings[id];
+      var ok = Boolean(meta.endings[id]);
+      return "<div class='archive-item " + (ok ? "unlocked" : "") + "'>"
+        + "<div style='font-size:13.5px;font-weight:600;'>" + (ok ? "✓ " + esc(e.title) : "🔒 未解锁第一幕结局") + "</div>"
+        + "<div style='font-size:12px;color:#6b7280;margin-top:2px;'>" + esc(ok ? e.summary : e.hint) + "</div>"
+        + "</div>";
+    }).join("");
+
+    var html = ""
+      + "<div class='panel-pad'>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>千亿继承人 · 远程客户经理篇</span></div>"
+      + "    <p style='font-size:13px;color:#6b7280;margin:0 0 12px;'>当前主角：<strong>" + esc((state && state.playerName) || meta.lastPlayerName) + "</strong> ｜ 已通关周目：" + (meta.runs || 0) + "</p>"
+      + "    <button class='we-btn' id='btnJumpActive' type='button'>回到当前未读聊天</button>"
+      + "    <button class='we-btn ghost' id='btnRestartFromMe' type='button'>重开一局（换条爽剧路线）</button>"
+      + "  </div>"
+      + "  <div class='we-card'>"
+      + "    <div class='we-card-title'><span>第一幕结局图鉴（" + Object.keys(meta.endings).length + "/" + Object.keys(endings).length + "）</span></div>"
+      +      endHtml
+      + "  </div>"
+      + "</div>";
+    $("tabContent").innerHTML = html;
+
+    $("btnJumpActive").addEventListener("click", function () {
+      var cid = getActiveNodeChatId() || (state && state.endingChatId) || "chat_boss";
+      openStoryChat(cid);
+    });
+    $("btnRestartFromMe").addEventListener("click", function () {
+      restartGame((state && state.playerName) || meta.lastPlayerName);
+    });
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    var btns = $("bottomTabs").querySelectorAll(".tab-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-tab") === tab);
+    }
+    var titles = { msg: "消息", doc: "文档", contacts: "通讯录", work: "工作台", me: "我" };
+    $("headerTitle").textContent = titles[tab] || "消息";
+    $("subfilterBar").classList.toggle("hidden", tab !== "msg");
+    $("searchBar").classList.toggle("hidden", tab === "me");
+
+    if (tab === "msg") renderMsgTab();
+    else if (tab === "doc") renderDocTab();
+    else if (tab === "contacts") renderContactsTab();
+    else if (tab === "work") renderWorkTab();
+    else if (tab === "me") renderMeTab();
+  }
+
+  // ============ 聊天详情页渲染 ============
+  function openDecoyChat(decoyId) {
+    var item = DECOY_CHATS.filter(function (c) { return c.id === decoyId; })[0];
+    if (!item) return;
+    openChatId = decoyId;
+    openChatKind = "decoy";
+    $("chatTitle").textContent = item.name;
+    $("chatSubtitle").textContent = "企业内部应用通知";
+    $("chatKpiStrip").classList.add("hidden");
+    $("chatActionDock").innerHTML = "<div style='text-align:center;font-size:12px;color:#9ca3af;padding:4px 0;'>仅支持查看通知</div>";
+
+    var feed = $("chatFeed");
+    feed.innerHTML = "";
+    item.messages.forEach(function (m) {
+      var t = document.createElement("div");
+      t.className = "time-pill";
+      t.textContent = m.time;
+      feed.appendChild(t);
+
+      var row = document.createElement("div");
+      row.className = "chat-row";
+      row.innerHTML = ""
+        + "<div class='chat-avatar av-slate'>" + esc(item.iconText.slice(0, 2)) + "</div>"
+        + "<div class='chat-col'>"
+        + "  <div class='chat-sender-name'>" + esc(item.name) + "</div>"
+        + "  <div class='chat-bubble'><div class='bubble-title'>" + esc(m.title) + "</div><p>" + esc(m.text) + "</p></div>"
+        + "</div>";
+      feed.appendChild(row);
+    });
+    $("chatScreen").classList.add("open");
+  }
+
+  function openStoryChat(chatId) {
+    initGameIfNeeded();
+    var ch = window.GAME_DATA.chats[chatId];
+    if (!ch) return;
+    openChatId = chatId;
+    openChatKind = "story";
+    $("pushBanner").classList.remove("show");
+
+    var bucket = ensureChatBucket(chatId);
+    bucket.unread = 0;
+    persistSave();
+    updateBadges();
+
+    $("chatTitle").textContent = ch.name;
+    $("chatSubtitle").textContent = ch.subtitle || "企业微信聊天";
+    $("chatKpiStrip").classList.remove("hidden");
+    updateChatKPI();
+
+    renderStoryChatFeed(chatId);
+    $("chatScreen").classList.add("open");
+  }
+
+  function closeChat() {
+    $("chatScreen").classList.remove("open");
+    if (openChatKind === "story") {
+      unlockAchievement("ach_boss_key");
+    }
+    openChatId = null;
+    openChatKind = null;
+    if (activeTab === "msg") renderMsgTab();
+  }
+
+  function renderBubble(m) {
+    if (m.type === "time") {
+      var t = document.createElement("div");
+      t.className = "time-pill";
+      t.textContent = m.text;
+      return t;
+    }
+    if (m.type === "sys") {
+      var s = document.createElement("div");
+      s.className = "system-tip";
+      s.textContent = fmt(m.text).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+      return s;
+    }
+    if (m.type === "out") {
+      var selfRow = document.createElement("div");
+      selfRow.className = "chat-row self";
+      var pillsHtml = "";
+      if (m.pills && m.pills.length) {
+        pillsHtml = "<div class='delta-row'>" + m.pills.map(function (p) {
+          return "<span class='delta-chip " + p.cls + "'>" + esc(p.text) + "</span>";
+        }).join("") + "</div>";
+      }
+      selfRow.innerHTML = ""
+        + "<div class='chat-avatar av-blue'>" + esc((state.playerName || "珊").slice(-1)) + "</div>"
+        + "<div class='chat-col'><div class='chat-bubble'>" + fmt(m.text) + pillsHtml + "</div></div>";
+      return selfRow;
+    }
+
+    var row = document.createElement("div");
+    row.className = "chat-row";
+    row.innerHTML = ""
+      + "<div class='chat-avatar " + (m.avatarColor || "av-slate") + "'>" + esc(m.avatar || "讯") + "</div>"
+      + "<div class='chat-col'>"
+      + "  <div class='chat-sender-name'>" + fmt(m.sender) + "</div>"
+      + "  <div class='chat-bubble'><p>" + fmt(m.text) + "</p></div>"
+      + "</div>";
+    return row;
+  }
+
+  function renderStoryChatFeed(chatId) {
+    var bucket = ensureChatBucket(chatId);
+    var feed = $("chatFeed");
+    feed.innerHTML = "";
+    bucket.messages.forEach(function (m) {
+      feed.appendChild(renderBubble(m));
+    });
+
+    if (state.ended && state.endingChatId === chatId) {
+      renderEndingCardInChat(state.endingId);
+      scrollFeedBottom();
+      return;
+    }
+
+    var activeNode = !state.ended ? window.GAME_DATA.nodes[state.currentNode] : null;
+    if (activeNode && activeNode.chatId === chatId) {
+      renderChoicesDock(activeNode);
+    } else if (activeNode) {
+      var nextCh = window.GAME_DATA.chats[activeNode.chatId];
+      $("chatActionDock").innerHTML = ""
+        + "<button class='next-chat-btn' id='btnGoNextChat' type='button'>去回复【" + esc(nextCh ? nextCh.name : "新消息") + "】的未读消息 →</button>";
+      $("btnGoNextChat").addEventListener("click", function () {
+        openStoryChat(activeNode.chatId);
+      });
+    } else {
+      $("chatActionDock").innerHTML = "<button class='we-btn' id='btnDockReplay' type='button'>开启新周目</button>";
+      $("btnDockReplay").addEventListener("click", function () { restartGame(state.playerName); });
+    }
+    scrollFeedBottom();
+  }
+
+  function scrollFeedBottom() {
+    requestAnimationFrame(function () {
+      var feed = $("chatFeed");
+      feed.scrollTop = feed.scrollHeight;
+    });
+  }
+
+  function checkCond(cond) {
+    if (!cond) return true;
+    if (cond.flag && !state.flags[cond.flag]) return false;
+    if (cond.notFlag && state.flags[cond.notFlag]) return false;
+    return true;
+  }
+
+  function applyEffects(effects) {
+    if (!effects) return [];
+    var pills = [];
+    var keys = [
+      ["money", "资金", "亿", "pos", "neg"],
+      ["rep", "声望", "", "pos", "neg"],
+      ["ctrl", "控盘", "", "pos", "neg"],
+      ["stealth", "低调", "", "pos", "neg"],
+      ["shen", "沈律师", "", "love", "neg"],
+      ["lu", "陆总", "", "love", "neg"]
+    ];
+    keys.forEach(function (k) {
+      var field = k[0], label = k[1], unit = k[2], posCls = k[3], negCls = k[4];
+      if (typeof effects[field] === "number" && effects[field] !== 0) {
+        var d = effects[field];
+        state[field] = field === "money"
+          ? Math.max(0, Math.round((state[field] + d) * 10) / 10)
+          : Math.max(0, Math.min(100, state[field] + d));
+        pills.push({
+          text: label + " " + (d > 0 ? "+" : "") + (field === "money" ? d.toFixed(1) : d) + unit,
+          cls: d > 0 ? posCls : negCls
+        });
+      }
+    });
+    if (effects.setFlags) Object.assign(state.flags, effects.setFlags);
+    if (effects.achievements) effects.achievements.forEach(unlockAchievement);
+    if (state.money >= 125) unlockAchievement("ach_money_up");
+    if (state.shen >= 40) unlockAchievement("ach_shen_close");
+    if (state.lu >= 30) unlockAchievement("ach_lu_close");
+    if (state.shen >= 35 && state.lu >= 25) unlockAchievement("ach_both");
+    return pills;
+  }
+
+  function renderChoicesDock(node) {
+    var dock = $("chatActionDock");
+    var list = (node.choices || []).filter(function (c) { return checkCond(c.condition); });
+    dock.innerHTML = "<div class='dock-label'><span>选择怎么回 TA</span><span>点一下发送</span></div><div class='choice-stack' id='choiceStack'></div>";
+    var stack = $("choiceStack");
+    list.forEach(function (choice) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-btn";
+      btn.innerHTML = "<span class='choice-main'>" + fmt(choice.label) + "</span>"
+        + (choice.hint ? "<span class='choice-hint'>" + fmt(choice.hint) + "</span>" : "");
+      btn.addEventListener("click", function () { handleChoice(node, choice); });
+      stack.appendChild(btn);
+    });
+  }
+
+  function resolveEndingId() {
+    if (state.stealth <= 30) return "end_exposed";
+    if (state.flags.self_aum_bomb && state.money >= 120) return "end_aum_queen";
+    if (state.shen >= 40 && state.shen >= state.lu + 8) return "end_shen_preview";
+    if (state.lu >= 30 && state.lu > state.shen) return "end_lu_preview";
+    return "end_rising_preview";
+  }
+
+  function renderEndingCardInChat(endingId) {
+    var ending = window.GAME_DATA.endings[endingId];
+    if (!ending) return;
+    unlockEnding(endingId);
+
+    var feed = $("chatFeed");
+    var box = document.createElement("div");
+    box.className = "ending-box";
+    box.innerHTML = ""
+      + "<span class='mini-tag' style='margin-bottom:6px;display:inline-block;'>" + esc(ending.badge) + "</span>"
+      + "<div style='font-size:17px;font-weight:700;margin-bottom:8px;'>" + fmt(ending.title) + "</div>"
+      + ending.paragraphs.map(function (p) { return "<p style='margin:0 0 8px;font-size:14px;line-height:1.65;'>" + fmt(p) + "</p>"; }).join("")
+      + "<div style='font-size:12px;color:#64748b;background:#f8fafc;padding:9px;border-radius:8px;margin-top:8px;'>"
+      + "  资金 <strong>" + state.money.toFixed(1) + "亿</strong> · 声望 <strong>" + Math.round(state.rep) + "</strong> · 控盘 <strong>" + Math.round(state.ctrl) + "</strong> · 低调 <strong>" + Math.round(state.stealth) + "</strong><br/>"
+      + "  沈知行 <strong>" + Math.round(state.shen) + "</strong> · 陆沉舟 <strong>" + Math.round(state.lu) + "</strong>"
+      + "</div>";
+    feed.appendChild(box);
+
+    $("chatActionDock").innerHTML = ""
+      + "<button class='we-btn' id='btnEndReplay' type='button'>重开一局（换条爽剧路线）</button>"
+      + "<button class='we-btn ghost' id='btnEndToMe' type='button'>查看结局图鉴与徽章</button>";
+    $("btnEndReplay").addEventListener("click", function () { restartGame(state.playerName); });
+    $("btnEndToMe").addEventListener("click", function () { closeChat(); switchTab("me"); });
+  }
+
+  function handleChoice(node, choice) {
+    var bucket = ensureChatBucket(node.chatId);
+    var pills = applyEffects(choice.effects);
+
+    // 1. 先把自己发出的消息气泡上屏
+    var outMsg = { type: "out", text: choice.replyText || choice.label, pills: pills };
+    bucket.messages.push(outMsg);
+    bucket.lastText = "我：" + outMsg.text;
+    bucket.updatedAt = Date.now();
+    $("chatFeed").appendChild(renderBubble(outMsg));
+
+    // 2. 如果当前聊天框有即时回应气泡（reaction），紧接着上屏
+    if (choice.reactions && choice.reactions.length) {
+      choice.reactions.forEach(function (r) {
+        var rMsg = r.system
+          ? { type: "sys", text: r.system }
+          : {
+              type: "in",
+              sender: r.sender || window.GAME_DATA.chats[node.chatId].name,
+              avatar: r.avatar || window.GAME_DATA.chats[node.chatId].avatar,
+              avatarColor: r.avatarColor || window.GAME_DATA.chats[node.chatId].avatarColor,
+              text: r.text
+            };
+        bucket.messages.push(rMsg);
+        if (!r.system) bucket.lastText = r.text;
+        $("chatFeed").appendChild(renderBubble(rMsg));
+      });
+    }
+
+    // 3. 结算结局或推进到下一个节点（可能是同一个人，也可能是另一个人的聊天框！）
+    if (choice.next === "EVAL_ACT1_END") {
+      var endId = resolveEndingId();
+      state.ended = true;
+      state.endingId = endId;
+      state.endingChatId = node.chatId;
+      meta.runs = (meta.runs || 0) + 1;
+      saveMeta();
+      updateChatKPI();
+      updateBadges();
+      persistSave();
+      renderEndingCardInChat(endId);
+      scrollFeedBottom();
+      return;
+    }
+
+    state.currentNode = choice.next;
+    var nextNode = window.GAME_DATA.nodes[choice.next];
+    if (!nextNode) return;
+
+    var sameChat = (nextNode.chatId === node.chatId);
+    deliverNodeMessages(choice.next, sameChat);
+    updateChatKPI();
+    updateBadges();
+    persistSave();
+
+    if (sameChat) {
+      renderStoryChatFeed(node.chatId);
+    } else {
+      // 不同聊天框：当前界面下方给出醒目按钮 + 顶部已弹出企业微信新消息横幅
+      var nextCh = window.GAME_DATA.chats[nextNode.chatId];
+      $("chatActionDock").innerHTML = ""
+        + "<button class='next-chat-btn' id='btnJumpNext' type='button'>去回复【" + esc(nextCh.name) + "】发来的新消息 →</button>";
+      $("btnJumpNext").addEventListener("click", function () {
+        openStoryChat(nextNode.chatId);
+      });
+      scrollFeedBottom();
+    }
+  }
+
+  // 事件绑定
+  $("btnBackInbox").addEventListener("click", closeChat);
+  $("btnChatMore").addEventListener("click", closeChat);
+  $("btnQuickJump").addEventListener("click", function () {
+    var cid = getActiveNodeChatId();
+    if (cid) openStoryChat(cid);
+  });
+  $("btnTopPlus").addEventListener("click", function () { switchTab("doc"); });
+  $("pushBanner").addEventListener("click", function () {
+    if (pushTargetChatId) openStoryChat(pushTargetChatId);
+  });
+
+  var tabBtns = $("bottomTabs").querySelectorAll(".tab-btn");
+  for (var i = 0; i < tabBtns.length; i++) {
+    (function (b) {
+      b.addEventListener("click", function () {
+        switchTab(b.getAttribute("data-tab"));
+      });
+    })(tabBtns[i]);
+  }
+
+  var filterItems = $("subfilterBar").querySelectorAll(".subfilter-item");
+  for (var j = 0; j < filterItems.length; j++) {
+    (function (f) {
+      f.addEventListener("click", function () {
+        for (var k = 0; k < filterItems.length; k++) filterItems[k].classList.remove("active");
+        f.classList.add("active");
+        if (f.getAttribute("data-filter") === "todo") {
+          var cid = getActiveNodeChatId();
+          if (cid) openStoryChat(cid);
+        }
+      });
+    })(filterItems[j]);
+  }
+
+  initGameIfNeeded();
+  updateBadges();
+  switchTab("msg");
+})();
+</script>
+</body>
+</html>
