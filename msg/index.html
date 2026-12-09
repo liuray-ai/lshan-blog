@@ -573,16 +573,45 @@ html, body {
   line-height: 1.5;
 }
 
-/* 微信标准消息行 + 气泡小三角 + 丝滑弹出动画 */
+/* 微信标准消息行 + 气泡小三角 + 活人丝滑弹出动画 */
 .chat-row {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  animation: msgPop 0.26s var(--ios-ease) both;
+}
+
+.chat-row.animate-in {
+  animation: msgPopLeft 0.28s var(--ios-ease) both;
 }
 
 .chat-row.self {
   flex-direction: row-reverse;
+}
+
+.chat-row.self.animate-in {
+  animation: msgPopRight 0.24s var(--ios-ease) both;
+}
+
+@keyframes msgPopLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes msgPopRight {
+  from {
+    opacity: 0;
+    transform: translate3d(6px, 12px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 @keyframes msgPop {
@@ -594,6 +623,27 @@ html, body {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
+}
+
+@keyframes replySlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes badgePop {
+  0% { transform: scale(0.5); }
+  65% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.icon-badge.pop {
+  animation: badgePop 0.32s var(--ios-ease);
 }
 
 .chat-avatar {
@@ -716,6 +766,10 @@ html, body {
   -webkit-overflow-scrolling: touch;
 }
 
+.reply-drawer:empty {
+  padding: 0;
+}
+
 .reply-card {
   width: 100%;
   text-align: left;
@@ -733,11 +787,21 @@ html, body {
   gap: 8px;
   transition: transform 0.12s ease, background-color 0.12s ease;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  animation: replySlideUp 0.28s var(--ios-ease) both;
 }
+
+.reply-card:nth-child(2) { animation-delay: 0.05s; }
+.reply-card:nth-child(3) { animation-delay: 0.10s; }
+.reply-card:nth-child(4) { animation-delay: 0.15s; }
 
 .reply-card:active {
   background: #ececec;
   transform: scale(0.985);
+}
+
+.we-input-fake.locked {
+  background: #f0f0f0;
+  color: #a8a8a8;
 }
 
 .reply-text {
@@ -1847,8 +1911,8 @@ html, body {
 };
 </script>
   <script>(function () {
-  var SAVE_KEY = "wecom_rm_heir_save_v4";
-  var META_KEY = "wecom_rm_heir_meta_v4";
+  var SAVE_KEY = "wecom_rm_heir_save_v5";
+  var META_KEY = "wecom_rm_heir_meta_v5";
 
   var memStore = {};
   function safeGet(k) {
@@ -1891,6 +1955,7 @@ html, body {
       lu: 0,
       flags: {},
       currentNode: "n_d1_boss",
+      pendingAfterReactions: null, // { next: nodeId, fromChatId: chatId }
       chats: {},
       ended: false,
       endingId: null,
@@ -1922,10 +1987,9 @@ html, body {
   var pushTargetChatId = null;
   var pushTimer = null;
 
-  // 逐条播放队列状态（支持点击屏幕立即跳过等待）
-  var queueTimers = [];
-  var isAnimatingQueue = false;
-  var finishQueueNow = null;
+  // 当前聊天框的活人打字状态（打完前严格锁定回复！）
+  var activeTypingTimer = null;
+  var isTypingLocked = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -1943,9 +2007,7 @@ html, body {
     return String(text || "").replace(/\{NAME\}/g, n).replace(/\{NICK\}/g, nick);
   }
 
-  function fmt(text) {
-    return esc(rawFmt(text));
-  }
+  function fmt(text) { return esc(rawFmt(text)); }
 
   function showToast(msg) {
     var stack = $("toastLayer");
@@ -1960,19 +2022,29 @@ html, body {
     }, 1800);
   }
 
-  function clearAnimTimers() {
-    queueTimers.forEach(clearTimeout);
-    queueTimers = [];
-    isAnimatingQueue = false;
-    finishQueueNow = null;
-    setTypingState(false);
-    var oldTyping = $("chatFeed") && $("chatFeed").querySelector(".typing-row");
-    if (oldTyping) oldTyping.remove();
+  function stopTypingLoop() {
+    if (activeTypingTimer) {
+      clearTimeout(activeTypingTimer);
+      activeTypingTimer = null;
+    }
+    isTypingLocked = false;
+    setHeaderTyping(false, "");
+    var feed = $("chatFeed");
+    if (feed) {
+      var old = feed.querySelector(".typing-row");
+      if (old) old.remove();
+    }
   }
 
-  function setTypingState(isTyping) {
+  function setHeaderTyping(isTyping, labelText) {
     var sub = $("chatTypingSub");
-    if (sub) sub.classList.toggle("hidden", !isTyping);
+    if (!sub) return;
+    if (isTyping) {
+      sub.textContent = labelText || "对方正在输入...";
+      sub.classList.remove("hidden");
+    } else {
+      sub.classList.add("hidden");
+    }
   }
 
   function showPushBanner(chatId, previewText) {
@@ -1988,7 +2060,7 @@ html, body {
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
       $("pushBanner").classList.remove("show");
-    }, 4500);
+    }, 4800);
   }
 
   function unlockAchievement(id) {
@@ -2015,48 +2087,72 @@ html, body {
     return state.chats[chatId];
   }
 
-  // 把节点消息投入目标聊天框（如果没打开该聊天框，则暂存在 pendingIn，打开时带“对方正在输入”丝滑弹出！）
-  function enqueueNodeMessages(nodeId, silent) {
+  function formatPreview(ch, msg) {
+    if (!msg) return "新消息";
+    if (msg.type === "sys") return msg.text;
+    return ch.isGroup ? (msg.sender + "：" + msg.text) : msg.text;
+  }
+
+  // 核心“活人动态感”投递逻辑：
+  // 如果当前不在该聊天框内：先送达【时间条 + 第 1 句】到历史记录里（红点=1，列表和横幅显示第 1 句），
+  // 剩下的第 2、3、4 句留在 pendingIn，等你点进去看第 1 句时，对方才实时显示「正在输入...」逐条发给你！
+  function deliverNodeWithLiveHook(nodeId, silent) {
     var node = window.GAME_DATA.nodes[nodeId];
     if (!node) return;
     var ch = window.GAME_DATA.chats[node.chatId];
     var bucket = ensureChatBucket(node.chatId);
     if (node.day && node.day !== state.day) state.day = node.day;
 
-    var batch = [];
-    if (node.timeLabel) batch.push({ type: "time", text: node.timeLabel });
-    var lastPreview = "";
+    var allItems = [];
+    if (node.timeLabel) allItems.push({ type: "time", text: node.timeLabel });
     (node.messages || []).forEach(function (m) {
       if (m.system) {
-        batch.push({ type: "sys", text: m.system });
+        allItems.push({ type: "sys", text: m.system });
       } else {
-        batch.push({
+        allItems.push({
           type: "in",
           sender: m.sender || ch.name,
           avatar: m.avatar || ch.shortAvatar || ch.avatar,
           avatarColor: m.avatarColor || ch.avatarColor,
           text: m.text
         });
-        lastPreview = m.text;
       }
     });
 
-    bucket.lastText = (ch.isGroup && node.messages && node.messages.length && node.messages[0].sender)
-      ? (node.messages[node.messages.length - 1].sender + "：" + lastPreview)
-      : (lastPreview || "新消息");
     bucket.lastTime = node.shortTime || ("Day " + state.day);
     bucket.updatedAt = Date.now();
 
     var viewingThis = (openChatKind === "story" && openChatId === node.chatId);
     if (viewingThis) {
-      playIncomingBatch(node.chatId, batch, function () {
-        renderBottomArea(node.chatId);
-      });
-    } else {
-      bucket.pendingIn = bucket.pendingIn.concat(batch);
-      var msgCount = batch.filter(function (x) { return x.type === "in"; }).length || 1;
-      bucket.unread = (bucket.unread || 0) + msgCount;
-      if (!silent) showPushBanner(node.chatId, lastPreview);
+      // 如果人正好就在这个聊天框里，全部走实时“正在输入...”队列一条条发
+      bucket.pendingIn = bucket.pendingIn.concat(allItems);
+      persistSave();
+      drainPendingInChat(node.chatId, 420);
+      return;
+    }
+
+    // 不在当前聊天框：先让“时间 + 首条消息”立刻落地，模拟“他刚发来第一句，正准备接着打字”
+    var firstInIdx = -1;
+    for (var i = 0; i < allItems.length; i++) {
+      if (allItems[i].type === "in") { firstInIdx = i; break; }
+    }
+    var splitIdx = firstInIdx >= 0 ? (firstInIdx + 1) : Math.min(1, allItems.length);
+    var head = allItems.slice(0, splitIdx);
+    var tail = allItems.slice(splitIdx);
+
+    head.forEach(function (item) { bucket.messages.push(item); });
+    if (tail.length) {
+      bucket.pendingIn = bucket.pendingIn.concat(tail);
+    }
+
+    var firstMsg = firstInIdx >= 0 ? allItems[firstInIdx] : head[head.length - 1];
+    bucket.lastText = formatPreview(ch, firstMsg);
+    bucket.unread = (bucket.unread || 0) + 1;
+    persistSave();
+    updateBadges();
+
+    if (!silent && firstMsg) {
+      showPushBanner(node.chatId, firstMsg.text);
     }
   }
 
@@ -2077,13 +2173,14 @@ html, body {
       grp.updatedAt = Date.now() - 5000;
       grp.unread = 0;
 
-      enqueueNodeMessages(state.currentNode, true);
+      // 首条开局消息：张海涛先发了第 1 句，红点 1；你点进去后，他才继续发第 2、3 句！
+      deliverNodeWithLiveHook(state.currentNode, true);
       persistSave();
     }
   }
 
   function restartGame(customName) {
-    clearAnimTimers();
+    stopTypingLoop();
     var name = (customName || meta.lastPlayerName || "刘珊").trim() || "刘珊";
     meta.lastPlayerName = name;
     saveMeta();
@@ -2116,7 +2213,6 @@ html, body {
     $("backUnreadPill").textContent = String(total);
   }
 
-  // 1:1 复刻你截图里的 10 个企业微信官方/银行应用行
   var DECOY_CHATS = [
     { id: "decoy_1n", name: "1+N物料库", svg: "1n", cls: "ic-1n", dot: true, mute: true, time: "12:00", preview: "[4条] 提醒您发朋友圈啦", messages: [{ time: "今天 12:00", text: "提醒您发朋友圈啦：年底稳健资产配置早报已更新至物料库，点击即可转发客户朋友圈。" }] },
     { id: "decoy_yk", name: "养客神器", svg: "yk", cls: "ic-yk", badge: 1, time: "11:25", preview: "理财产品浏览断点 10s", messages: [{ time: "今天 11:25", text: "客户【陆*先生】刚刚查看了《私行尊享定期理财》产品页，停留 10s，建议及时外呼跟进。" }] },
@@ -2143,6 +2239,7 @@ html, body {
 
   function getActiveNodeChatId() {
     if (!state || state.ended) return null;
+    if (state.pendingAfterReactions) return state.pendingAfterReactions.fromChatId;
     var node = window.GAME_DATA.nodes[state.currentNode];
     return node ? node.chatId : null;
   }
@@ -2172,7 +2269,7 @@ html, body {
       if (!ch || !bucket) return;
       var isPending = (cid === activeChatId);
       var badgeHtml = bucket.unread > 0
-        ? "<span class='icon-badge'>" + bucket.unread + "</span>"
+        ? "<span class='icon-badge pop'>" + bucket.unread + "</span>"
         : (isPending ? "<span class='icon-dot'></span>" : "");
       var atPrefix = (isPending && ch.isGroup) ? "<span class='msg-at-tag'>[有人@我]</span> " : "";
 
@@ -2245,10 +2342,9 @@ html, body {
       + "  <div class='we-card'>"
       + "    <div class='we-card-title'><span>操作与防老板提示</span></div>"
       + "    <p style='font-size:13px;color:#555;margin:0;line-height:1.75;'>"
-      + "      • 聊天页完全还原真实微信/企微，无任何游戏数值干扰。<br/>"
-      + "      • 老板走过来时，<strong>从屏幕左边缘向右滑</strong>或点左上角返回，一秒切回消息列表。<br/>"
-      + "      • 聊天页点右上角 <strong>···</strong> 或切到底部<strong>「工作台」</strong>，可随时悄悄查看百亿资金和好感进度。<br/>"
-      + "      • 消息逐条弹出时，轻点屏幕空白处可立即显示全部消息。"
+      + "      • 对方发来第 1 句后，点进聊天框 TA 会像真人一样接着打字发后面几句，发完前无法抢回。<br/>"
+      + "      • 老板走过来时，<strong>从屏幕左边缘向右滑</strong>或点左上角返回，一秒切回企业微信列表，回来接着聊。<br/>"
+      + "      • 聊天页点右上角 <strong>···</strong> 或切到底部<strong>「工作台」</strong>，可随时查看资金与徽章。"
       + "    </p>"
       + "  </div>"
       + "</div>";
@@ -2388,16 +2484,17 @@ html, body {
     else if (tab === "me") renderMeTab();
   }
 
-  // ============ 纯净微信聊天页 + 逐条“对方正在输入...”动画 ============
+  // ============ 聊天渲染 & 活人逐条打字机（发完前严禁回复！） ============
   function openDecoyChat(decoyId) {
-    clearAnimTimers();
+    stopTypingLoop();
     var item = DECOY_CHATS.filter(function (c) { return c.id === decoyId; })[0];
     if (!item) return;
     openChatId = decoyId;
     openChatKind = "decoy";
     $("chatTitle").textContent = item.name;
-    setTypingState(false);
+    setHeaderTyping(false);
     $("replyDrawer").innerHTML = "";
+    $("fakeInputText").classList.add("locked");
     $("fakeInputText").textContent = "企业应用仅支持查看通知";
 
     var feed = $("chatFeed");
@@ -2420,7 +2517,7 @@ html, body {
     $("chatScreen").classList.add("open");
   }
 
-  function renderSingleBubble(m, isGroup) {
+  function renderSingleBubble(m, isGroup, animate) {
     if (m.type === "time") {
       var t = document.createElement("div");
       t.className = "time-pill";
@@ -2433,9 +2530,10 @@ html, body {
       s.textContent = rawFmt(m.text);
       return s;
     }
+    var animCls = animate ? " animate-in" : "";
     if (m.type === "out") {
       var selfRow = document.createElement("div");
-      selfRow.className = "chat-row self";
+      selfRow.className = "chat-row self" + animCls;
       selfRow.innerHTML = ""
         + "<div class='chat-avatar p-blue'>" + esc((state.playerName || "刘珊").slice(-2)) + "</div>"
         + "<div class='chat-col'><div class='chat-bubble'><p>" + fmt(m.text) + "</p></div></div>";
@@ -2443,7 +2541,7 @@ html, body {
     }
 
     var row = document.createElement("div");
-    row.className = "chat-row";
+    row.className = "chat-row" + animCls;
     var nameHtml = isGroup ? ("<div class='chat-sender-name'>" + fmt(m.sender) + "</div>") : "";
     row.innerHTML = ""
       + "<div class='chat-avatar " + (m.avatarColor || "p-slate") + "'>" + esc(m.avatar || "讯") + "</div>"
@@ -2462,83 +2560,142 @@ html, body {
     });
   }
 
-  // 逐条播放收到的消息，带真微信“对方正在输入...”与三点动效
-  function playIncomingBatch(chatId, batch, onDone) {
-    clearAnimTimers();
+  function lockReplyUI(text) {
+    isTypingLocked = true;
+    $("replyDrawer").innerHTML = "";
+    $("fakeInputText").classList.add("locked");
+    $("fakeInputText").textContent = text || "对方正在输入中...";
+  }
+
+  // 把 bucket.pendingIn 里的消息像活人一样逐条打出来；如果中途退出，剩余消息安全留在 pendingIn，下次进来接着打！
+  function drainPendingInChat(chatId, initialPauseMs) {
+    stopTypingLoop();
     var ch = window.GAME_DATA.chats[chatId];
     var bucket = ensureChatBucket(chatId);
     var feed = $("chatFeed");
 
-    if (!batch || !batch.length) {
-      if (onDone) onDone();
+    if (!bucket.pendingIn.length) {
+      finishPendingTransitionsIfAny(chatId);
+      renderBottomArea(chatId);
       return;
     }
 
-    isAnimatingQueue = true;
-    $("replyDrawer").innerHTML = "";
-    $("fakeInputText").textContent = "对方正在输入...";
-    var idx = 0;
+    lockReplyUI("对方正在输入中...");
 
-    finishQueueNow = function () {
-      clearAnimTimers();
-      for (var k = idx; k < batch.length; k++) {
-        bucket.messages.push(batch[k]);
-        feed.appendChild(renderSingleBubble(batch[k], ch.isGroup));
+    function nextStep() {
+      // 如果用户中途退出了当前聊天框，立即停止并不丢弃剩余 pendingIn
+      if (openChatKind !== "story" || openChatId !== chatId) {
+        stopTypingLoop();
+        return;
       }
-      persistSave();
-      scrollFeedBottom(true);
-      if (onDone) onDone();
-    };
 
-    function step() {
-      if (idx >= batch.length) {
-        clearAnimTimers();
+      if (!bucket.pendingIn.length) {
+        stopTypingLoop();
+        finishPendingTransitionsIfAny(chatId);
+        renderBottomArea(chatId);
+        return;
+      }
+
+      var peek = bucket.pendingIn[0];
+
+      // 时间条或系统旁白：短暂自然停顿后直接出现
+      if (peek.type === "time" || peek.type === "sys") {
+        bucket.pendingIn.shift();
+        bucket.messages.push(peek);
         persistSave();
-        if (onDone) onDone();
-        return;
-      }
-      var item = batch[idx];
-      if (item.type === "time" || item.type === "sys") {
-        idx++;
-        bucket.messages.push(item);
-        feed.appendChild(renderSingleBubble(item, ch.isGroup));
+        feed.appendChild(renderSingleBubble(peek, ch.isGroup, true));
         scrollFeedBottom(true);
-        var t0 = setTimeout(step, 260);
-        queueTimers.push(t0);
+        activeTypingTimer = setTimeout(nextStep, peek.type === "sys" ? 550 : 220);
         return;
       }
 
-      // 显示“对方正在输入...”+ 动态三点气泡
-      setTypingState(true);
+      // 真人打字状态：顶栏显示“某某正在输入...” + 左侧三点动效气泡
+      var typingLabel = ch.isGroup ? (rawFmt(peek.sender) + " 正在输入...") : "对方正在输入...";
+      setHeaderTyping(true, typingLabel);
+      $("fakeInputText").textContent = typingLabel;
+
       var typingRow = document.createElement("div");
-      typingRow.className = "chat-row typing-row";
+      typingRow.className = "chat-row typing-row animate-in";
+      var nameHtml = ch.isGroup ? ("<div class='chat-sender-name'>" + fmt(peek.sender) + "</div>") : "";
       typingRow.innerHTML = ""
-        + "<div class='chat-avatar " + (item.avatarColor || ch.avatarColor || "p-slate") + "'>" + esc(item.avatar || ch.shortAvatar) + "</div>"
-        + "<div class='chat-col'><div class='chat-bubble typing-bubble'><span class='typing-dot'></span><span class='typing-dot'></span><span class='typing-dot'></span></div></div>";
+        + "<div class='chat-avatar " + (peek.avatarColor || ch.avatarColor || "p-slate") + "'>" + esc(peek.avatar || ch.shortAvatar) + "</div>"
+        + "<div class='chat-col'>" + nameHtml + "<div class='chat-bubble typing-bubble'><span class='typing-dot'></span><span class='typing-dot'></span><span class='typing-dot'></span></div></div>";
       feed.appendChild(typingRow);
       scrollFeedBottom(true);
 
-      var delay = Math.min(900, Math.max(460, rawFmt(item.text).length * 14));
-      var t1 = setTimeout(function () {
+      // 模拟真实打字时长：700ms ~ 1450ms，带一点自然随机浮动，让人感觉真是活人在现敲！
+      var charLen = rawFmt(peek.text).length;
+      var jitter = Math.floor(Math.random() * 180);
+      var typeDuration = Math.min(1450, Math.max(680, 460 + charLen * 17 + jitter));
+
+      activeTypingTimer = setTimeout(function () {
         if (typingRow.parentNode) typingRow.parentNode.removeChild(typingRow);
-        setTypingState(false);
-        idx++;
+        setHeaderTyping(false);
+
+        if (openChatKind !== "story" || openChatId !== chatId) {
+          stopTypingLoop();
+          return;
+        }
+
+        var item = bucket.pendingIn.shift();
         bucket.messages.push(item);
-        feed.appendChild(renderSingleBubble(item, ch.isGroup));
+        bucket.lastText = formatPreview(ch, item);
+        bucket.updatedAt = Date.now();
         persistSave();
+
+        feed.appendChild(renderSingleBubble(item, ch.isGroup, true));
         scrollFeedBottom(true);
 
-        var t2 = setTimeout(step, 220);
-        queueTimers.push(t2);
-      }, delay);
-      queueTimers.push(t1);
+        // 两条消息之间的真人停顿（准备敲下一句）
+        if (bucket.pendingIn.length) {
+          activeTypingTimer = setTimeout(nextStep, 360);
+        } else {
+          activeTypingTimer = setTimeout(function () {
+            stopTypingLoop();
+            finishPendingTransitionsIfAny(chatId);
+            renderBottomArea(chatId);
+          }, 260);
+        }
+      }, typeDuration);
     }
 
-    step();
+    // 刚点进聊天框时先停顿一下（让你看一眼他已经发过来的第一句），再开始亮起“对方正在输入...”
+    activeTypingTimer = setTimeout(nextStep, initialPauseMs || 420);
+  }
+
+  // 当某个聊天框的 reaction 全部发完后，触发下一个节点（或结局）
+  function finishPendingTransitionsIfAny(chatId) {
+    var pending = state.pendingAfterReactions;
+    if (!pending || pending.fromChatId !== chatId) return;
+    state.pendingAfterReactions = null;
+
+    if (pending.next === "EVAL_ACT1_END") {
+      var endId = resolveEndingId();
+      state.ended = true;
+      state.endingId = endId;
+      state.endingChatId = chatId;
+      meta.runs = (meta.runs || 0) + 1;
+      saveMeta();
+      updateBadges();
+      persistSave();
+      return;
+    }
+
+    state.currentNode = pending.next;
+    var nextNode = window.GAME_DATA.nodes[pending.next];
+    if (!nextNode) {
+      persistSave();
+      return;
+    }
+
+    var sameChat = (nextNode.chatId === chatId);
+    deliverNodeWithLiveHook(pending.next, sameChat);
+    updateBadges();
+    persistSave();
   }
 
   function openStoryChat(chatId) {
-    clearAnimTimers();
+    stopTypingLoop();
     initGameIfNeeded();
     var ch = window.GAME_DATA.chats[chatId];
     if (!ch) return;
@@ -2549,38 +2706,35 @@ html, body {
 
     var bucket = ensureChatBucket(chatId);
     bucket.unread = 0;
-    var pending = bucket.pendingIn.splice(0, bucket.pendingIn.length);
     persistSave();
     updateBadges();
 
     $("chatTitle").textContent = ch.name;
-    setTypingState(false);
+    setHeaderTyping(false);
 
     var feed = $("chatFeed");
     feed.innerHTML = "";
+    // 已经送达的历史消息（包含他提前发来的第 1 句）立刻静态铺好
     bucket.messages.forEach(function (m) {
-      feed.appendChild(renderSingleBubble(m, ch.isGroup));
+      feed.appendChild(renderSingleBubble(m, ch.isGroup, false));
     });
 
     $("mainScreen").classList.add("pushed");
     $("chatScreen").classList.add("open");
     scrollFeedBottom(false);
 
-    if (pending.length) {
-      // 等 iOS 推入转场跑完一半再开始逐条发消息，观感最丝滑！
-      var t = setTimeout(function () {
-        playIncomingBatch(chatId, pending, function () {
-          renderBottomArea(chatId);
-        });
-      }, 220);
-      queueTimers.push(t);
+    if (bucket.pendingIn && bucket.pendingIn.length) {
+      // 有后续活人消息还没发完：严格锁定回复区，等转场刚落稳（480ms）就开始亮“对方正在输入...”一条条发！
+      lockReplyUI("对方正在输入中...");
+      drainPendingInChat(chatId, 480);
     } else {
+      finishPendingTransitionsIfAny(chatId);
       renderBottomArea(chatId);
     }
   }
 
   function closeChat() {
-    clearAnimTimers();
+    stopTypingLoop();
     $("infoSheet").classList.remove("open");
     $("chatScreen").classList.remove("open");
     $("mainScreen").classList.remove("pushed");
@@ -2646,6 +2800,7 @@ html, body {
     $("replyDrawer").innerHTML = ""
       + "<button class='we-btn green' id='btnEndReplay' type='button'>重开一局（换条爽剧路线）</button>"
       + "<button class='we-btn ghost' id='btnEndToMe' type='button'>查看全部结局与徽章</button>";
+    $("fakeInputText").classList.add("locked");
     $("fakeInputText").textContent = "第一幕已完结 · 更多剧情即将上线";
     $("btnEndReplay").addEventListener("click", function () { restartGame(state.playerName); });
     $("btnEndToMe").addEventListener("click", function () { closeChat(); switchTab("me"); });
@@ -2653,8 +2808,16 @@ html, body {
   }
 
   function renderBottomArea(chatId) {
+    if (isTypingLocked) return;
+    var bucket = ensureChatBucket(chatId);
+    if (bucket.pendingIn && bucket.pendingIn.length) {
+      lockReplyUI("对方正在输入中...");
+      return;
+    }
+
     var drawer = $("replyDrawer");
     drawer.innerHTML = "";
+    $("fakeInputText").classList.remove("locked");
 
     if (state.ended && state.endingChatId === chatId) {
       renderEndingCardInChat(state.endingId);
@@ -2662,7 +2825,7 @@ html, body {
     }
 
     var activeNode = !state.ended ? window.GAME_DATA.nodes[state.currentNode] : null;
-    if (activeNode && activeNode.chatId === chatId) {
+    if (activeNode && activeNode.chatId === chatId && !state.pendingAfterReactions) {
       $("fakeInputText").textContent = "选择一条消息发送...";
       var list = (activeNode.choices || []).filter(function (c) { return checkCond(c.condition); });
       list.forEach(function (choice) {
@@ -2675,10 +2838,12 @@ html, body {
       });
     } else if (activeNode) {
       var nextCh = window.GAME_DATA.chats[activeNode.chatId];
+      $("fakeInputText").classList.add("locked");
       $("fakeInputText").textContent = "暂无待回复消息";
-      drawer.innerHTML = "<button class='next-chat-bar' id='btnGoNextChat' type='button'>收到「" + esc(nextCh.name) + "」新消息，点击查看</button>";
+      drawer.innerHTML = "<button class='next-chat-bar' id='btnGoNextChat' type='button'>「" + esc(nextCh.name) + "」发来新消息，点击切过去看</button>";
       $("btnGoNextChat").addEventListener("click", function () { openStoryChat(activeNode.chatId); });
     } else {
+      $("fakeInputText").classList.add("locked");
       $("fakeInputText").textContent = "第一幕已完结";
       drawer.innerHTML = "<button class='we-btn green' id='btnReplayDock' type='button'>开启新周目</button>";
       $("btnReplayDock").addEventListener("click", function () { restartGame(state.playerName); });
@@ -2687,22 +2852,21 @@ html, body {
   }
 
   function handleChoice(node, choice) {
-    if (isAnimatingQueue) return;
+    if (isTypingLocked) return;
     var ch = window.GAME_DATA.chats[node.chatId];
     var bucket = ensureChatBucket(node.chatId);
     applyEffects(choice.effects);
 
-    // 1. 自己发送的微信绿气泡立刻丝滑上屏（零游戏标签）
+    // 1. 自己发出的微信绿气泡立刻丝滑上屏，同时锁死下方回复区等待对方看消息+打字回复
     var outMsg = { type: "out", text: choice.replyText || choice.label };
     bucket.messages.push(outMsg);
     bucket.lastText = "我：" + outMsg.text;
     bucket.updatedAt = Date.now();
-    $("chatFeed").appendChild(renderSingleBubble(outMsg, ch.isGroup));
-    $("replyDrawer").innerHTML = "";
-    persistSave();
+    $("chatFeed").appendChild(renderSingleBubble(outMsg, ch.isGroup, true));
+    lockReplyUI("等待对方回复...");
     scrollFeedBottom(true);
 
-    // 2. 整理当前聊天框的即时回应队列
+    // 2. 把当前聊天框的即时回应放进 pendingIn，并记录回应发完后的下一跳
     var reactBatch = (choice.reactions || []).map(function (r) {
       if (r.system) return { type: "sys", text: r.system };
       return {
@@ -2714,47 +2878,22 @@ html, body {
       };
     });
 
-    function afterReactions() {
-      if (reactBatch.length) {
-        var lastR = reactBatch.filter(function (x) { return x.type === "in"; }).slice(-1)[0];
-        if (lastR) bucket.lastText = ch.isGroup ? (lastR.sender + "：" + lastR.text) : lastR.text;
-      }
-
-      if (choice.next === "EVAL_ACT1_END") {
-        var endId = resolveEndingId();
-        state.ended = true;
-        state.endingId = endId;
-        state.endingChatId = node.chatId;
-        meta.runs = (meta.runs || 0) + 1;
-        saveMeta();
-        updateBadges();
-        persistSave();
-        renderEndingCardInChat(endId);
-        return;
-      }
-
-      state.currentNode = choice.next;
-      var nextNode = window.GAME_DATA.nodes[choice.next];
-      if (!nextNode) return;
-
-      var sameChat = (nextNode.chatId === node.chatId);
-      enqueueNodeMessages(choice.next, sameChat);
-      updateBadges();
-      persistSave();
-
-      if (!sameChat) {
-        renderBottomArea(node.chatId);
-      }
-    }
-
+    state.pendingAfterReactions = { next: choice.next, fromChatId: node.chatId };
     if (reactBatch.length) {
-      playIncomingBatch(node.chatId, reactBatch, afterReactions);
+      bucket.pendingIn = bucket.pendingIn.concat(reactBatch);
+      persistSave();
+      // 模拟对方“刚看到你发的消息”停顿 550ms，然后亮起“对方正在输入...”
+      drainPendingInChat(node.chatId, 550);
     } else {
-      afterReactions();
+      persistSave();
+      activeTypingTimer = setTimeout(function () {
+        stopTypingLoop();
+        finishPendingTransitionsIfAny(node.chatId);
+        renderBottomArea(node.chatId);
+      }, 420);
     }
   }
 
-  // 右上角 ··· 悄悄看一眼私密资产/进度抽屉（不影响聊天真实感）
   function openInfoSheet() {
     if (!state) return;
     $("infoSheetBody").innerHTML = ""
@@ -2820,18 +2959,11 @@ html, body {
       chatEl.style.transform = "";
       mainEl.style.transition = "";
       mainEl.style.transform = "";
-      if (dx > 85) {
-        closeChat();
-      }
+      if (dx > 85) closeChat();
     }
     chatEl.addEventListener("touchend", endDrag, { passive: true });
     chatEl.addEventListener("touchcancel", endDrag, { passive: true });
   })();
-
-  // 点击聊天空白处：如果正在播放“对方正在输入”，立即跳过等待显示全套消息
-  $("chatFeed").addEventListener("click", function () {
-    if (isAnimatingQueue && finishQueueNow) finishQueueNow();
-  });
 
   $("btnBackInbox").addEventListener("click", closeChat);
   $("btnChatInfo").addEventListener("click", openInfoSheet);
