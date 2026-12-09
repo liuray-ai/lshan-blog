@@ -8,22 +8,26 @@
   <meta name="apple-mobile-web-app-title" content="消息" />
   <meta name="format-detection" content="telephone=no" />
   <title>消息</title>
-  <style>/* 1:1 复刻 iOS 企业微信视觉规范 */
+  <style>/* iOS 原生微信 / 企业微信 精修视觉规范 */
 :root {
-  --wecom-header-bg: #e8f0fc;
-  --wecom-blue: #3478f6;
-  --wecom-blue-dark: #2563eb;
-  --wecom-red: #f24c3d;
-  --wecom-bg: #f3f4f6;
-  --wecom-white: #ffffff;
-  --wecom-border: #ededed;
-  --wecom-text: #191919;
-  --wecom-sub: #888888;
-  --wecom-muted: #b2b2b2;
-  --wecom-chat-bg: #f2f3f5;
-  --wecom-bubble-self: #cce4ff;
+  --hdr-bg: #eaf1fc;
+  --hdr-border: rgba(0, 0, 0, 0.06);
+  --blue: #2f7cf6;
+  --blue-press: #1e64d6;
+  --red: #fa5151;
+  --chat-bg: #ededed;
+  --bubble-in: #ffffff;
+  --bubble-out: #95ec69;       /* 经典微信绿（或企微风 #cce4ff，微信绿辨识度与质感最高） */
+  --bubble-out-text: #111111;
+  --page-bg: #f7f7f7;
+  --white: #ffffff;
+  --text: #181818;
+  --text-sub: #9b9b9b;
+  --text-time: #b5b5b5;
+  --hairline: #e9e9e9;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 * {
@@ -36,41 +40,63 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
-  background: var(--wecom-bg);
-  color: var(--wecom-text);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+  background: #e5e7eb;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   touch-action: manipulation;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .app-frame {
-  max-width: 480px;
+  max-width: 440px;
   margin: 0 auto;
   height: 100vh;
   height: 100dvh;
-  background: var(--wecom-white);
-  display: flex;
-  flex-direction: column;
+  background: var(--white);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.08);
 }
 
-/* ============ 主界面（企业微信消息列表/多Tab） ============ */
+/* ============ 主页面（带 iOS 视差推拉） ============ */
 .main-screen {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  background: var(--wecom-white);
+  background: var(--white);
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.34s var(--ios-ease);
+  will-change: transform;
 }
 
+.main-screen.pushed {
+  transform: translate3d(-26%, 0, 0);
+}
+
+.main-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.34s var(--ios-ease);
+  z-index: 35;
+}
+
+.main-screen.pushed .main-scrim {
+  opacity: 1;
+}
+
+/* 顶部浅蓝企业微信导航栏 */
 .wecom-header {
-  background: var(--wecom-header-bg);
-  padding: calc(10px + var(--safe-top)) 14px 10px;
+  background: var(--hdr-bg);
+  padding: calc(8px + var(--safe-top)) 14px 10px;
   flex-shrink: 0;
 }
 
@@ -92,7 +118,12 @@ html, body {
   justify-content: center;
   position: relative;
   cursor: pointer;
-  color: #1f2937;
+  color: #191919;
+  border-radius: 8px;
+}
+
+.nav-icon-btn:active {
+  background: rgba(0, 0, 0, 0.05);
 }
 
 .nav-title-wrap {
@@ -101,18 +132,19 @@ html, body {
   gap: 5px;
   font-size: 17px;
   font-weight: 600;
-  color: #111827;
+  color: #141414;
+  letter-spacing: 0.2px;
 }
 
 .badge-count {
   position: absolute;
-  top: 0;
+  top: 1px;
   right: -2px;
   min-width: 17px;
   height: 17px;
-  padding: 0 4px;
+  padding: 0 5px;
   border-radius: 99px;
-  background: var(--wecom-red);
+  background: var(--red);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
@@ -122,24 +154,24 @@ html, body {
 
 .badge-dot {
   position: absolute;
-  top: 4px;
+  top: 5px;
   right: 4px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--wecom-red);
+  background: var(--red);
 }
 
 .search-bar {
-  margin-top: 8px;
+  margin-top: 7px;
   height: 34px;
   background: #ffffff;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  color: #9ca3af;
+  gap: 5px;
+  color: #a3a3a3;
   font-size: 14px;
 }
 
@@ -148,8 +180,8 @@ html, body {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   background: #ffffff;
-  border-bottom: 1px solid #f0f0f0;
-  padding: 9px 4px;
+  border-bottom: 0.5px solid #eeeeee;
+  padding: 9px 6px;
   flex-shrink: 0;
 }
 
@@ -159,22 +191,27 @@ html, body {
   justify-content: center;
   gap: 4px;
   font-size: 13px;
-  color: #4b5563;
-  border-right: 1px solid #f0f0f0;
+  color: #555555;
+  position: relative;
   cursor: pointer;
-  user-select: none;
 }
 
-.subfilter-item:last-child {
-  border-right: none;
+.subfilter-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 0.5px;
+  background: #e6e6e6;
 }
 
 .subfilter-item.active {
-  color: #111827;
+  color: #181818;
   font-weight: 500;
 }
 
-/* 可滚动 Tab 内容区 */
+/* 内容滚动区 */
 .tab-content {
   flex: 1;
   overflow-y: auto;
@@ -182,7 +219,7 @@ html, body {
   background: #ffffff;
 }
 
-/* 消息列表行 */
+/* 消息列表行（严格复刻 iOS 企业微信间距与 0.5px 细线） */
 .msg-list {
   display: flex;
   flex-direction: column;
@@ -191,7 +228,7 @@ html, body {
 .msg-row {
   display: flex;
   align-items: center;
-  padding: 11px 14px;
+  padding: 11px 15px;
   gap: 12px;
   background: #ffffff;
   cursor: pointer;
@@ -199,10 +236,19 @@ html, body {
   border: none;
   width: 100%;
   text-align: left;
+  transition: background-color 0.12s ease;
 }
 
 .msg-row:active {
-  background: #f3f4f6;
+  background: #ececec;
+}
+
+.msg-row.pinned {
+  background: #f7f9fc;
+}
+
+.msg-row.pinned:active {
+  background: #e8eef7;
 }
 
 .msg-row::after {
@@ -211,20 +257,18 @@ html, body {
   left: 74px;
   right: 0;
   bottom: 0;
-  height: 1px;
-  background: #f2f2f2;
-  transform: scaleY(0.5);
-}
-
-.msg-row.pinned {
-  background: #f8fbff;
+  height: 0.5px;
+  background: var(--hairline);
 }
 
 .msg-icon-wrap {
   position: relative;
   flex-shrink: 0;
+  width: 46px;
+  height: 46px;
 }
 
+/* iOS Squircle 矢量应用图标 */
 .app-icon {
   width: 46px;
   height: 46px;
@@ -233,23 +277,56 @@ html, body {
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.5px;
+  overflow: hidden;
 }
 
-.ic-orange { background: linear-gradient(135deg, #fb7c3c, #f45d22); }
-.ic-green { background: linear-gradient(135deg, #4ec95b, #2db842); }
-.ic-yellow { background: linear-gradient(135deg, #facc15, #f5b400); }
-.ic-blue { background: linear-gradient(135deg, #4a89f3, #2b6be4); }
-.ic-amber { background: linear-gradient(135deg, #fb9a2b, #f28516); }
-.ic-sky { background: linear-gradient(135deg, #38bdf8, #1d8cf8); }
-.ic-white {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  color: #2563eb;
+.app-icon.person {
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
 }
-.ic-navy { background: linear-gradient(135deg, #2563eb, #1e40af); }
+
+/* 群聊四宫格头像（经典微信/企微质感） */
+.group-grid-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 7px;
+  background: #e5e7eb;
+  padding: 3px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 2px;
+}
+
+.group-cell {
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.ic-1n { background: #f56c2d; }
+.ic-yk { background: #3bc154; }
+.ic-news { background: #f7c524; }
+.ic-moment { background: #2bc458; }
+.ic-cal { background: #3b7bf6; }
+.ic-commute { background: #f59b23; }
+.ic-todo { background: #2678f5; }
+.ic-wecom { background: #ffffff; border: 0.5px solid #e5e5e5; }
+.ic-mass { background: #31c456; }
+.ic-week { background: #3498f7; }
+
+.p-blue { background: #4a8df8; }
+.p-slate { background: #5a7290; }
+.p-rose { background: #e86b7a; }
+.p-indigo { background: #5b6bc0; }
+.p-amber { background: #e09145; }
+.p-teal { background: #32a898; }
 
 .icon-badge {
   position: absolute;
@@ -259,13 +336,12 @@ html, body {
   height: 18px;
   padding: 0 5px;
   border-radius: 99px;
-  background: var(--wecom-red);
+  background: var(--red);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
   line-height: 18px;
   text-align: center;
-  border: 1.5px solid #fff;
 }
 
 .icon-dot {
@@ -275,7 +351,7 @@ html, body {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--wecom-red);
+  background: var(--red);
   border: 1.5px solid #fff;
 }
 
@@ -294,16 +370,16 @@ html, body {
 
 .msg-name {
   font-size: 16px;
-  font-weight: 500;
-  color: #191919;
+  font-weight: 400;
+  color: #181818;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .msg-time {
-  font-size: 12px;
-  color: #b2b2b2;
+  font-size: 11.5px;
+  color: var(--text-time);
   flex-shrink: 0;
 }
 
@@ -315,25 +391,33 @@ html, body {
 }
 
 .msg-preview {
-  font-size: 13px;
-  color: #888888;
+  font-size: 13.5px;
+  color: var(--text-sub);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.msg-tag-inline {
-  color: #e65100;
-  font-weight: 500;
+.msg-at-tag {
+  color: #fa5151;
 }
 
-/* 底部 5-Tab 栏 */
+.mute-icon {
+  color: #c7c7cc;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* 底部 5-Tab 栏（半透明 iOS 毛玻璃质感） */
 .bottom-tabs {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: #f9fafb;
-  border-top: 1px solid #e5e7eb;
-  padding: 6px 0 calc(6px + var(--safe-bottom));
+  background: rgba(247, 247, 247, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 0.5px solid #e2e2e2;
+  padding: 5px 0 calc(5px + var(--safe-bottom));
   flex-shrink: 0;
 }
 
@@ -346,15 +430,13 @@ html, body {
   justify-content: center;
   gap: 2px;
   padding: 2px 0;
-  color: #6b7280;
-  font-size: 10.5px;
+  color: #60646c;
+  font-size: 10px;
   cursor: pointer;
-  position: relative;
 }
 
 .tab-btn.active {
-  color: var(--wecom-blue);
-  font-weight: 600;
+  color: var(--blue);
 }
 
 .tab-icon-wrap {
@@ -368,13 +450,13 @@ html, body {
 
 .tab-badge {
   position: absolute;
-  top: -3px;
-  right: -8px;
+  top: -2px;
+  right: -9px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
   border-radius: 99px;
-  background: var(--wecom-red);
+  background: var(--red);
   color: #fff;
   font-size: 10px;
   font-weight: 600;
@@ -382,44 +464,62 @@ html, body {
   text-align: center;
 }
 
-/* ============ 聊天/剧情详情页（点击消息进入） ============ */
+/* ============ 纯净微信/企微聊天页（GPU 丝滑推入 + 左滑手势） ============ */
 .chat-screen {
   position: absolute;
   inset: 0;
-  z-index: 40;
-  background: var(--wecom-chat-bg);
+  z-index: 50;
+  background: var(--chat-bg);
   display: flex;
   flex-direction: column;
-  transform: translateX(100%);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(100%, 0, 0);
+  transition: transform 0.34s var(--ios-ease);
+  will-change: transform;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
 }
 
 .chat-screen.open {
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
+}
+
+.chat-screen.dragging {
+  transition: none;
 }
 
 .chat-header {
-  background: var(--wecom-header-bg);
-  border-bottom: 1px solid #dce6f5;
+  background: rgba(237, 237, 237, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
   padding: calc(8px + var(--safe-top)) 10px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  height: calc(46px + var(--safe-top));
   flex-shrink: 0;
 }
 
 .back-btn {
   border: none;
   background: transparent;
-  color: #111827;
-  font-size: 15px;
-  font-weight: 500;
+  color: #181818;
+  font-size: 16px;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px 6px 4px 2px;
+  padding: 4px 6px 4px 0;
   cursor: pointer;
+  min-width: 68px;
+}
+
+.back-pill {
+  background: rgba(0, 0, 0, 0.08);
+  color: #181818;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 99px;
+  margin-left: 1px;
 }
 
 .chat-title-box {
@@ -429,105 +529,88 @@ html, body {
 }
 
 .chat-title {
-  font-size: 15.5px;
+  font-size: 16.5px;
   font-weight: 600;
-  color: #111827;
+  color: #111111;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.chat-subtitle {
+.chat-typing-sub {
   font-size: 11px;
-  color: #64748b;
-}
-
-.chat-kpi-strip {
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
-  padding: 6px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11.5px;
-  color: #4b5563;
-  flex-shrink: 0;
-  gap: 6px;
-  overflow-x: auto;
-  white-space: nowrap;
-}
-
-.kpi-chip {
-  background: #f3f6fb;
-  border-radius: 5px;
-  padding: 2px 7px;
-  font-variant-numeric: tabular-nums;
-}
-
-.kpi-chip strong {
-  color: #111827;
-}
-
-.kpi-chip.money strong {
-  color: #0f766e;
-}
-
-.kpi-chip.danger strong {
-  color: #dc2626;
+  color: #7a7a7a;
+  line-height: 1.1;
+  margin-top: 1px;
 }
 
 .chat-feed {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 12px 12px 24px;
+  padding: 14px 12px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
 }
 
 .time-pill {
   align-self: center;
-  font-size: 11.5px;
-  color: #8c96a4;
-  background: rgba(0, 0, 0, 0.04);
-  padding: 2px 10px;
-  border-radius: 99px;
+  font-size: 12px;
+  color: #9b9b9b;
+  padding: 2px 8px;
 }
 
-/* 企业微信风格消息气泡 / 内部通知卡片 */
+.system-tip {
+  align-self: center;
+  font-size: 12px;
+  color: #8c8c8c;
+  background: rgba(0, 0, 0, 0.045);
+  padding: 4px 10px;
+  border-radius: 5px;
+  text-align: center;
+  max-width: 86%;
+  line-height: 1.5;
+}
+
+/* 微信标准消息行 + 气泡小三角 + 丝滑弹出动画 */
 .chat-row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
+  animation: msgPop 0.26s var(--ios-ease) both;
 }
 
 .chat-row.self {
   flex-direction: row-reverse;
 }
 
+@keyframes msgPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .chat-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 7px;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
-.av-blue { background: #3478f6; }
-.av-teal { background: #0f766e; }
-.av-slate { background: #475569; }
-.av-amber { background: #d97706; }
-.av-rose { background: #e11d48; }
-.av-purple { background: #6d28d9; }
-
 .chat-col {
-  max-width: 84%;
+  max-width: 75%;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -535,161 +618,224 @@ html, body {
 
 .chat-sender-name {
   font-size: 11.5px;
-  color: #7c8594;
+  color: #8c8c8c;
   padding-left: 2px;
+  line-height: 1.2;
 }
 
 .chat-bubble {
-  background: #ffffff;
-  border-radius: 10px;
-  padding: 11px 13px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  color: #191919;
-  font-size: 14.5px;
-  line-height: 1.62;
+  position: relative;
+  background: var(--bubble-in);
+  border-radius: 6px;
+  padding: 9px 12px;
+  color: #181818;
+  font-size: 15.5px;
+  line-height: 1.52;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
-.chat-bubble.urgent {
-  border-left: 3px solid #ef4444;
+/* 左侧白色小三角 */
+.chat-row:not(.self) .chat-bubble::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 13px;
+  width: 10px;
+  height: 10px;
+  background: var(--bubble-in);
+  transform: rotate(45deg);
+  border-radius: 1px;
 }
 
-.chat-bubble.secret {
-  border-left: 3px solid #3478f6;
-}
-
-.chat-bubble.romance {
-  border-left: 3px solid #7c3aed;
-}
-
+/* 右侧微信绿小三角 */
 .chat-row.self .chat-bubble {
-  background: var(--wecom-bubble-self);
-  color: #0f294a;
+  background: var(--bubble-out);
+  color: var(--bubble-out-text);
 }
 
-.bubble-title {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #111827;
-  margin-bottom: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #f0f2f5;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
+.chat-row.self .chat-bubble::before {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 13px;
+  width: 10px;
+  height: 10px;
+  background: var(--bubble-out);
+  transform: rotate(45deg);
+  border-radius: 1px;
 }
-
-.mini-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #eef4ff;
-  color: #2563eb;
-}
-
-.mini-tag.urgent { background: #fef2f2; color: #dc2626; }
-.mini-tag.deal { background: #ecfdf5; color: #059669; }
-.mini-tag.private { background: #f5f3ff; color: #6d28d9; }
 
 .chat-bubble p {
-  margin: 0 0 7px;
+  margin: 0;
   white-space: pre-line;
+  position: relative;
+  z-index: 1;
 }
 
-.chat-bubble p:last-child {
-  margin-bottom: 0;
-}
-
-.bubble-quote {
-  background: #f7f8fa;
-  border-left: 3px solid #cbd5e1;
-  padding: 7px 10px;
-  margin: 7px 0;
-  border-radius: 0 6px 6px 0;
-  font-size: 13.5px;
-  color: #475569;
-}
-
-.delta-row {
-  display: flex;
-  flex-wrap: wrap;
+/* 正在输入三点动效气泡 */
+.typing-bubble {
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
-  margin-top: 7px;
+  padding: 13px 15px;
 }
 
-.delta-chip {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.72);
-  color: #1e3a8a;
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b2b2b2;
+  animation: dotBounce 1.1s infinite ease-in-out;
 }
 
-.delta-chip.pos { color: #047857; }
-.delta-chip.neg { color: #b91c1c; }
-.delta-chip.love { color: #6d28d9; }
+.typing-dot:nth-child(2) { animation-delay: 0.16s; }
+.typing-dot:nth-child(3) { animation-delay: 0.32s; }
 
-/* 底部快捷回复栏（选择区） */
-.chat-action-dock {
-  background: #ffffff;
-  border-top: 1px solid #e5e7eb;
-  padding: 10px 12px calc(10px + var(--safe-bottom));
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: scale(0.75); opacity: 0.45; }
+  40% { transform: scale(1.1); opacity: 1; }
+}
+
+/* 真实微信底部输入栏 + 快捷回复抽屉 */
+.chat-bottom-wrap {
+  background: #f7f7f7;
+  border-top: 0.5px solid #dcdcdc;
+  padding-bottom: var(--safe-bottom);
   flex-shrink: 0;
-  max-height: 46vh;
+}
+
+.reply-drawer {
+  padding: 8px 10px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 40vh;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 
-.dock-label {
-  font-size: 11.5px;
-  color: #888888;
-  margin-bottom: 7px;
-  display: flex;
-  justify-content: space-between;
-}
-
-.choice-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.choice-btn {
+.reply-card {
   width: 100%;
   text-align: left;
-  background: #f5f7fa;
-  border: 1px solid #dfe5ee;
-  border-radius: 8px;
+  background: #ffffff;
+  border: 0.5px solid #e2e2e2;
+  border-radius: 10px;
   padding: 10px 12px;
   cursor: pointer;
-  color: #191919;
+  color: #181818;
+  font-size: 14.5px;
+  line-height: 1.45;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
-.choice-btn:active {
-  background: #e8f0fc;
-  border-color: var(--wecom-blue);
+.reply-card:active {
+  background: #ececec;
+  transform: scale(0.985);
 }
 
-.choice-main {
+.reply-text {
+  flex: 1;
+  font-weight: 400;
+}
+
+.reply-tone {
+  font-size: 11px;
+  color: #888888;
+  background: #f3f4f6;
+  padding: 2px 7px;
+  border-radius: 99px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.we-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+}
+
+.we-input-fake {
+  flex: 1;
+  height: 36px;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
   font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
+  color: #9e9e9e;
 }
 
-.choice-hint {
-  font-size: 11.5px;
-  color: #6b7280;
+.we-bar-ico {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #181818;
+  flex-shrink: 0;
 }
 
-/* ============ 其他 Tab 页面（文档/通讯录/工作台/我） ============ */
+.next-chat-bar {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  font-weight: 500;
+  background: #07c160;
+  color: #ffffff;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.next-chat-bar:active {
+  opacity: 0.85;
+}
+
+/* ============ 右上角信息抽屉（iOS 底部 ActionSheet） ============ */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ios-sheet {
+  width: 100%;
+  background: #f7f7f7;
+  border-radius: 14px 14px 0 0;
+  padding: 14px 14px calc(16px + var(--safe-bottom));
+  transform: translate3d(0, 100%, 0);
+  transition: transform 0.3s var(--ios-ease);
+}
+
+.sheet-backdrop.open .ios-sheet {
+  transform: translate3d(0, 0, 0);
+}
+
+/* ============ 其余 Tab 卡片样式 ============ */
 .panel-pad {
   padding: 12px 14px 24px;
-  background: #f3f4f6;
+  background: var(--page-bg);
   min-height: 100%;
 }
 
@@ -701,9 +847,9 @@ html, body {
 }
 
 .we-card-title {
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
-  color: #111827;
+  color: #181818;
   margin: 0 0 10px;
   display: flex;
   align-items: center;
@@ -717,30 +863,29 @@ html, body {
 }
 
 .stat-box {
-  background: #f8fafc;
-  border: 1px solid #eef2f6;
+  background: #f7f8fa;
   border-radius: 8px;
-  padding: 10px;
+  padding: 10px 11px;
 }
 
 .stat-box-label {
-  font-size: 11.5px;
-  color: #6b7280;
+  font-size: 12px;
+  color: #888888;
 }
 
 .stat-box-val {
   font-size: 18px;
-  font-weight: 700;
-  color: #111827;
+  font-weight: 600;
+  color: #181818;
   margin-top: 2px;
 }
 
 .contact-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   padding: 9px 0;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 0.5px solid #efefef;
 }
 
 .contact-row:last-child {
@@ -753,38 +898,36 @@ html, body {
 }
 
 .contact-name {
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .contact-desc {
   font-size: 12px;
-  color: #6b7280;
+  color: #8c8c8c;
 }
 
 .contact-score {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--wecom-blue);
+  color: #2f7cf6;
   background: #eef4ff;
   padding: 2px 8px;
   border-radius: 99px;
 }
 
-/* iOS 防缩放：input 必须 >=16px */
 .ios-input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #d1d5db;
+  border: 0.5px solid #d5d5d5;
   border-radius: 8px;
   font-size: 16px;
-  color: #111827;
-  background: #f9fafb;
+  color: #181818;
+  background: #fafafa;
   outline: none;
 }
 
 .ios-input:focus {
-  border-color: var(--wecom-blue);
+  border-color: var(--blue);
   background: #ffffff;
 }
 
@@ -794,103 +937,59 @@ html, body {
   border-radius: 8px;
   padding: 11px 14px;
   font-size: 15px;
-  font-weight: 600;
-  background: var(--wecom-blue);
+  font-weight: 500;
+  background: var(--blue);
   color: #ffffff;
   cursor: pointer;
 }
 
-.we-btn:active {
-  background: var(--wecom-blue-dark);
-}
-
-.we-btn.ghost {
-  background: #f3f4f6;
-  color: #374151;
-  margin-top: 8px;
-}
+.we-btn.green { background: #07c160; }
+.we-btn.ghost { background: #ededed; color: #333333; margin-top: 8px; }
 
 .archive-item {
-  border: 1px solid #edf0f5;
   border-radius: 8px;
   padding: 10px 11px;
   margin-bottom: 8px;
-  background: #fafafa;
+  background: #f7f7f7;
 }
 
 .archive-item.unlocked {
-  background: #f8fbff;
-  border-color: #cde0ff;
+  background: #f2f7ff;
 }
 
 .ending-box {
   background: #ffffff;
-  border: 1.5px solid var(--wecom-blue);
   border-radius: 10px;
-  padding: 14px;
+  padding: 15px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  animation: msgPop 0.32s var(--ios-ease) both;
 }
 
-/* Toast 轻提示 */
-.toast-layer {
-  position: fixed;
-  top: calc(14px + var(--safe-top));
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 32px);
-  max-width: 440px;
-  z-index: 90;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: none;
-}
-
-.toast {
-  background: rgba(25, 25, 25, 0.92);
-  color: #ffffff;
-  padding: 9px 13px;
-  border-radius: 8px;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-}
-
-.toast-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  background: #facc15;
-  color: #111827;
-  padding: 1px 6px;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-/* 顶部仿企业微信新消息横幅（可点击直接切换聊天框） */
+/* iOS 原生灵动顶部新消息横幅 */
 .push-banner {
   position: fixed;
-  top: calc(10px + var(--safe-top));
+  top: calc(8px + var(--safe-top));
   left: 50%;
-  transform: translate(-50%, -140%);
-  width: calc(100% - 24px);
-  max-width: 452px;
+  transform: translate3d(-50%, -150%, 0);
+  width: calc(100% - 20px);
+  max-width: 420px;
   z-index: 95;
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid #dbe4f0;
-  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: 14px;
   padding: 10px 12px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.36s var(--ios-ease);
+  will-change: transform;
 }
 
 .push-banner.show {
-  transform: translate(-50%, 0);
+  transform: translate3d(-50%, 0, 0);
 }
 
 .push-banner-body {
@@ -899,52 +998,47 @@ html, body {
 }
 
 .push-banner-title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
-  color: #111827;
+  color: #181818;
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  align-items: center;
 }
 
 .push-banner-text {
-  font-size: 12.5px;
-  color: #4b5563;
+  font-size: 13px;
+  color: #555555;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
-.system-tip {
-  align-self: center;
-  font-size: 12px;
-  color: #6b7280;
-  background: rgba(0, 0, 0, 0.045);
-  padding: 4px 10px;
-  border-radius: 6px;
-  text-align: center;
-  max-width: 90%;
-}
-
-.next-chat-btn {
-  width: 100%;
-  border: none;
-  border-radius: 8px;
-  padding: 11px 14px;
-  font-size: 14.5px;
-  font-weight: 600;
-  background: var(--wecom-blue);
-  color: #ffffff;
-  cursor: pointer;
+/* 极简微提示 Toast */
+.toast-layer {
+  position: fixed;
+  bottom: calc(74px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 6px;
+  pointer-events: none;
 }
 
-.next-chat-btn:active {
-  background: var(--wecom-blue-dark);
+.toast {
+  background: rgba(24, 24, 24, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  padding: 7px 14px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  animation: msgPop 0.22s var(--ios-ease) both;
 }
 
 .hidden { display: none !important; }
@@ -952,24 +1046,25 @@ html, body {
 </head>
 <body>
   <div class="app-frame" id="appFrame">
-    <!-- 主容器：企业微信 5-Tab 界面 -->
-    <div class="main-screen">
-      <!-- 顶部浅蓝导航栏 -->
+    <!-- 主容器：1:1 企业微信 iOS 界面 -->
+    <div class="main-screen" id="mainScreen">
+      <div class="main-scrim"></div>
+
       <header class="wecom-header">
         <div class="wecom-nav-row">
           <button class="nav-icon-btn" id="btnQuickJump" type="button" aria-label="快捷入口">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <line x1="4" y1="7" x2="15" y2="7"></line>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <line x1="4" y1="7" x2="14" y2="7"></line>
               <line x1="4" y1="12" x2="19" y2="12"></line>
-              <line x1="4" y1="17" x2="13" y2="17"></line>
+              <line x1="4" y1="17" x2="12" y2="17"></line>
             </svg>
             <span class="badge-count" id="topUnreadBadge">2</span>
           </button>
 
-          <div class="nav-title-wrap" id="headerTitleWrap">
+          <div class="nav-title-wrap">
             <span id="headerTitle">消息</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2c3540" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
               <path d="M12 9v6M9.5 12.5L12 15l2.5-2.5"></path>
             </svg>
           </div>
@@ -985,7 +1080,7 @@ html, body {
         </div>
 
         <div class="search-bar" id="searchBar">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="2" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"></circle>
             <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
           </svg>
@@ -993,15 +1088,34 @@ html, body {
         </div>
       </header>
 
-      <!-- 筛选栏（仅在“消息”Tab 显示） -->
+      <!-- 次级筛选栏：全部 | 日程 | 待办 | 会议 -->
       <div class="subfilter-bar" id="subfilterBar">
-        <div class="subfilter-item active" data-filter="all">全部 ⌄</div>
-        <div class="subfilter-item" data-filter="cal">日程</div>
-        <div class="subfilter-item" data-filter="todo">待办</div>
-        <div class="subfilter-item" data-filter="meet">会议</div>
+        <div class="subfilter-item active" data-filter="all">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+          <span>全部 ⌄</span>
+        </div>
+        <div class="subfilter-item" data-filter="cal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>
+          </svg>
+          <span>日程</span>
+        </div>
+        <div class="subfilter-item" data-filter="todo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/>
+          </svg>
+          <span>待办</span>
+        </div>
+        <div class="subfilter-item" data-filter="meet">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 16l4-7 4 5 4-5 4 7"/>
+          </svg>
+          <span>会议</span>
+        </div>
       </div>
 
-      <!-- 主内容区（按底部 Tab 切换） -->
       <main class="tab-content" id="tabContent"></main>
 
       <!-- 底部 5-Tab 导航栏 -->
@@ -1018,7 +1132,7 @@ html, body {
 
         <button class="tab-btn" data-tab="doc" type="button">
           <span class="tab-icon-wrap">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
               <rect x="4" y="3" width="16" height="18" rx="2"></rect>
               <line x1="8" y1="8" x2="16" y2="8"></line>
               <line x1="8" y1="12" x2="16" y2="12"></line>
@@ -1030,7 +1144,7 @@ html, body {
 
         <button class="tab-btn" data-tab="contacts" type="button">
           <span class="tab-icon-wrap">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
               <rect x="9" y="3" width="6" height="5" rx="1"></rect>
               <rect x="3" y="16" width="5" height="5" rx="1"></rect>
               <rect x="9.5" y="16" width="5" height="5" rx="1"></rect>
@@ -1043,7 +1157,7 @@ html, body {
 
         <button class="tab-btn" data-tab="work" type="button">
           <span class="tab-icon-wrap">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <rect x="3" y="3" width="7.5" height="7.5" rx="1.8"></rect>
               <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"></rect>
               <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"></rect>
@@ -1055,7 +1169,7 @@ html, body {
 
         <button class="tab-btn" data-tab="me" type="button">
           <span class="tab-icon-wrap">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
               <circle cx="12" cy="8" r="4"></circle>
               <path d="M4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5"></path>
             </svg>
@@ -1065,51 +1179,74 @@ html, body {
       </nav>
     </div>
 
-    <!-- 聊天/剧情详情页（右滑进入，点左上角 < 消息 一秒切回企业微信列表防老板！） -->
+    <!-- 纯净微信/企微聊天页（支持左侧边缘右滑返回） -->
     <section class="chat-screen" id="chatScreen">
       <header class="chat-header">
         <button class="back-btn" id="btnBackInbox" type="button">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          <span>消息</span>
+          <span class="back-pill" id="backUnreadPill">2</span>
         </button>
+
         <div class="chat-title-box">
-          <div class="chat-title" id="chatTitle">待办中心</div>
-          <div class="chat-subtitle" id="chatSubtitle">内部加密会话 · 自动同步</div>
+          <div class="chat-title" id="chatTitle">消息</div>
+          <div class="chat-typing-sub hidden" id="chatTypingSub">对方正在输入...</div>
         </div>
-        <button class="nav-icon-btn" id="btnChatMore" type="button" title="返回消息列表">
+
+        <button class="nav-icon-btn" id="btnChatInfo" type="button" aria-label="聊天信息">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="5" cy="12" r="2"></circle>
-            <circle cx="12" cy="12" r="2"></circle>
-            <circle cx="19" cy="12" r="2"></circle>
+            <circle cx="5" cy="12" r="1.8"></circle>
+            <circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="19" cy="12" r="1.8"></circle>
           </svg>
         </button>
       </header>
 
-      <!-- 极简伪装 KPI 条 -->
-      <div class="chat-kpi-strip hidden" id="chatKpiStrip">
-        <span class="kpi-chip money">预算 <strong id="kMoney">100.0亿</strong></span>
-        <span class="kpi-chip">声望 <strong id="kRep">10</strong></span>
-        <span class="kpi-chip">控盘 <strong id="kCtrl">5</strong></span>
-        <span class="kpi-chip" id="kStealthWrap">风控 <strong id="kStealth">95</strong></span>
-        <span class="kpi-chip">Day <strong id="kDay">1/5</strong></span>
-      </div>
-
-      <!-- 聊天记录区 -->
       <div class="chat-feed" id="chatFeed"></div>
 
-      <!-- 底部选择回复区 -->
-      <div class="chat-action-dock" id="chatActionDock"></div>
+      <div class="chat-bottom-wrap" id="chatBottomWrap">
+        <div class="reply-drawer" id="replyDrawer"></div>
+        <div class="we-input-bar">
+          <span class="we-bar-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="9.5"/>
+              <path d="M9 10.5c.8.8.8 2.2 0 3M12 8.5c1.6 1.6 1.6 5.4 0 7M15 6.8c2.4 2.5 2.4 7.9 0 10.4"/>
+            </svg>
+          </span>
+          <div class="we-input-fake" id="fakeInputText">点击上方快捷回复发送消息</div>
+          <span class="we-bar-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="12" r="9.5"/>
+              <circle cx="9" cy="10" r="1" fill="currentColor"/>
+              <circle cx="15" cy="10" r="1" fill="currentColor"/>
+              <path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="we-bar-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="9.5"/>
+              <line x1="12" y1="8" x2="12" y2="16"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- 点击右上角 ··· 弹出的 iOS 资产/状态抽屉 -->
+      <div class="sheet-backdrop" id="infoSheet">
+        <div class="ios-sheet" id="infoSheetBody"></div>
+      </div>
     </section>
   </div>
 
+  <!-- iOS 灵动顶部新消息横幅 -->
   <div class="push-banner" id="pushBanner">
-    <div class="chat-avatar av-blue" id="pushAvatar">讯</div>
+    <div class="chat-avatar p-blue" id="pushAvatar">讯</div>
     <div class="push-banner-body">
       <div class="push-banner-title">
         <span id="pushSender">新消息</span>
-        <span style="font-size:11px;color:#3478f6;font-weight:500;">点击切换</span>
+        <span style="font-size:11.5px;color:#8e8e93;font-weight:400;">现在</span>
       </div>
       <div class="push-banner-text" id="pushText"></div>
     </div>
@@ -1121,59 +1258,55 @@ html, body {
   chats: {
     chat_boss: {
       name: "张海涛（团队长）",
-      subtitle: "远程营销中心 · 个人聊天",
       avatar: "张",
-      avatarColor: "av-slate",
-      iconCls: "ic-navy"
+      shortAvatar: "海涛",
+      avatarColor: "p-slate"
     },
     chat_shen: {
-      name: "沈知行（信托律师）",
-      subtitle: "外部联系人 · 加密会话",
+      name: "沈知行",
       avatar: "沈",
-      avatarColor: "av-blue",
-      iconCls: "ic-blue"
+      shortAvatar: "知行",
+      avatarColor: "p-blue"
     },
     chat_group: {
       name: "远程营销一组（28）",
-      subtitle: "内部群聊 · 28人",
+      isGroup: true,
       avatar: "一组",
-      avatarColor: "av-teal",
-      iconCls: "ic-sky"
+      shortAvatar: "一组",
+      avatarColor: "p-teal",
+      gridCells: [["海涛", "p-slate"], ["薇薇", "p-rose"], ["小周", "p-teal"], ["刘珊", "p-blue"]]
     },
     chat_weiwei: {
       name: "林薇薇",
-      subtitle: "远程营销一组 · 个人聊天",
       avatar: "薇",
-      avatarColor: "av-rose",
-      iconCls: "ic-orange"
+      shortAvatar: "薇薇",
+      avatarColor: "p-rose"
     },
     chat_lu: {
-      name: "陆沉舟（私行客户）",
-      subtitle: "外部联系人 · 养客神器添加",
+      name: "陆沉舟",
       avatar: "陆",
-      avatarColor: "av-purple",
-      iconCls: "ic-navy"
+      shortAvatar: "沉舟",
+      avatarColor: "p-indigo"
     },
     chat_ex: {
       name: "陈浩",
-      subtitle: "微信好友 · 外部会话",
       avatar: "陈",
-      avatarColor: "av-amber",
-      iconCls: "ic-amber"
+      shortAvatar: "陈浩",
+      avatarColor: "p-amber"
     },
     chat_family: {
       name: "相亲相爱一家人（26）",
-      subtitle: "微信群聊 · 26人",
+      isGroup: true,
       avatar: "家",
-      avatarColor: "av-amber",
-      iconCls: "ic-green"
+      shortAvatar: "家",
+      avatarColor: "p-amber",
+      gridCells: [["二姑", "p-amber"], ["舅妈", "p-slate"], ["老妈", "p-rose"], ["刘珊", "p-blue"]]
     },
     chat_uncle: {
-      name: "林志远（加密发件）",
-      subtitle: "陌生联系人 · 风险提示",
+      name: "林志远",
       avatar: "远",
-      avatarColor: "av-rose",
-      iconCls: "ic-orange"
+      shortAvatar: "志远",
+      avatarColor: "p-slate"
     }
   },
 
@@ -1291,7 +1424,7 @@ html, body {
       shortTime: "10:18",
       messages: [
         { text: "{NAME}，上午都十点多了，我刚看后台你有效外呼才 12 通？通话时长连 35 分钟都不到！" },
-        { text: "这个月你 AUM 缺口还差 300 万呢，林薇薇刚才都开了一笔 50 万的季季享了，你能不能上点心？" },
+        { text: "这个月你 AUM 缺口还差 300 万呢，林薇薇刚才都开了一笔 50 万的三个月定期理财了，你能不能上点心？" },
         { text: "对了，你上个月一直跟进的那个王阿姨，我刚看她还没成交，要不干脆转给薇薇跟吧，别把大客户耽误在你手里了。" }
       ],
       choices: [
@@ -1335,7 +1468,7 @@ html, body {
         {
           label: "“别买支行太招摇！先拿马甲户给我买 5 个亿理财，把全行 AUM 榜直接干爆！”",
           hint: "【银行爽文神操作】资金 -5.0亿（买理财稳赚回流）｜声望 +15｜控盘 +10｜低调 -10｜解锁徽章",
-          replyText: "沈律师，真的假的？先别买支行，你先用马甲户走我的专属营销码买 5 个亿季季享理财！我要看今天中午全行排行榜直接炸服！",
+          replyText: "沈律师，真的假的？先别买支行，你先用马甲户走我的专属营销码买 5 个亿稳健定期理财！我要看今天中午全行排行榜直接炸服！",
           reactions: [
             { text: "……真有你的，别人拿到一百亿先买豪车，你第一反应是给自己冲银行 AUM 业绩。" },
             { text: "行，5 个亿已经通过离岸合作户走你工号认购完毕，预计 3 分钟后全行大屏实时播报。" }
@@ -1373,10 +1506,10 @@ html, body {
       timeLabel: "周一 11:30",
       shortTime: "11:30",
       messages: [
-        { sender: "林薇薇", avatar: "薇", avatarColor: "av-rose", text: "哎呀张总，刚刚王阿姨那边我打通电话啦，她说信任我，准备把 200 万转到我名下呢～@{NAME} {NICK}姐你不会介意吧？[可怜]" },
-        { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "等等！！你们快看内网实时业绩大屏！！是不是系统出 BUG 了？！" },
-        { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "咱们组刚才突然冒出来一笔超级私行大单，总行私行部领导都在问怎么回事！！" },
-        { sender: "张海涛（团队长）", avatar: "张", avatarColor: "av-slate", text: "@{NAME} {NICK}！！你刚才接了什么神仙客户？！系统显示你名下资产波动直接爆表了？！" }
+        { sender: "林薇薇", avatar: "薇", avatarColor: "p-rose", text: "哎呀张总，刚刚王阿姨那边我打通电话啦，她说信任我，准备把 200 万转到我名下呢～@{NAME} {NICK}姐你不会介意吧？[可怜]" },
+        { sender: "同事小周", avatar: "周", avatarColor: "p-teal", text: "等等！！你们快看内网实时业绩大屏！！是不是系统出 BUG 了？！" },
+        { sender: "同事小周", avatar: "周", avatarColor: "p-teal", text: "咱们组刚才突然冒出来一笔超级私行大单，总行私行部领导都在问怎么回事！！" },
+        { sender: "张海涛（团队长）", avatar: "张", avatarColor: "p-slate", text: "@{NAME} {NICK}！！你刚才接了什么神仙客户？！系统显示你名下资产波动直接爆表了？！" }
       ],
       choices: [
         {
@@ -1384,8 +1517,8 @@ html, body {
           hint: "装逼于无形｜声望 +10｜低调 -6",
           replyText: "哦，刚随手打了个回访电话，顺手的事儿。对了，外卖到了，我请全组喝 30 杯星巴克大杯，大家下楼拿一下哈～",
           reactions: [
-            { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "卧槽！！谢谢{NICK}姐！！姐你简直是我偶像！！" },
-            { sender: "张海涛（团队长）", avatar: "张", avatarColor: "av-slate", text: "{NICK}啊，哥平时催你通数也是为了你好！明天开早会你务必给大家分享一下外呼话术啊！" }
+            { sender: "同事小周", avatar: "周", avatarColor: "p-teal", text: "卧槽！！谢谢{NICK}姐！！姐你简直是我偶像！！" },
+            { sender: "张海涛（团队长）", avatar: "张", avatarColor: "p-slate", text: "{NICK}啊，哥平时催你通数也是为了你好！明天开早会你务必给大家分享一下外呼话术啊！" }
           ],
           effects: { rep: 10, stealth: -6 },
           next: "n_d2_weiwei_dm"
@@ -1395,8 +1528,8 @@ html, body {
           hint: "贴脸开大，气死绿茶｜声望 +12｜控盘 +5",
           replyText: "@林薇薇 没事呀，王阿姨那 200 万送你了，反正我现在也不缺这点业绩，你慢慢跟～",
           reactions: [
-            { sender: "林薇薇", avatar: "薇", avatarColor: "av-rose", text: "……{NICK}姐你别开玩笑了，系统肯定统计错了吧？" },
-            { sender: "同事小周", avatar: "周", avatarColor: "av-teal", text: "没有错！总行刚才发喜报红头文件了！！哈哈哈哈笑死我了！" }
+            { sender: "林薇薇", avatar: "薇", avatarColor: "p-rose", text: "……{NICK}姐你别开玩笑了，系统肯定统计错了吧？" },
+            { sender: "同事小周", avatar: "周", avatarColor: "p-teal", text: "没有错！总行刚才发喜报红头文件了！！哈哈哈哈笑死我了！" }
           ],
           effects: { rep: 12, ctrl: 5 },
           next: "n_d2_weiwei_dm"
@@ -1456,7 +1589,7 @@ html, body {
         {
           label: "“陆先生说笑了，我就是个普通打工的。您刚才看理财停了 10 秒，要不要先配个 500 万试试？”",
           hint: "影后级装傻＋敬业反撩｜陆沉舟好感 +14｜低调 +5",
-          replyText: "陆先生真爱开玩笑，我要是有百亿早躺平了还在这打外呼呀？不过既然加上了，您刚才看的季季享 3 号确实挺稳的，要不要先买个 500 万支持一下我业绩？",
+          replyText: "陆先生真爱开玩笑，我要是有百亿早躺平了还在这打外呼呀？不过既然加上了，您刚才看的三个月定期理财确实挺稳的，要不要先买个 500 万支持一下我业绩？",
           reactions: [
             { text: "行，装得挺像那么回事。" },
             { text: "500 万太寒碜了，我转 5000 万挂你名下。条件只有一个——有空陪我喝杯咖啡，聊聊你背后那个 100 亿的盘子。" }
@@ -1467,7 +1600,7 @@ html, body {
         {
           label: "“陆总查我查得挺快啊？既然看穿了，那别聊 3.15% 了，聊点几个亿的大生意？”",
           hint: "强强正面硬刚！｜陆沉舟好感 +16｜控盘 +8｜低调 -6",
-          replyText: "陆总，寰宇资本的掌权人亲自看银行基础理财，也不像来买季季享的吧？既然被你看穿了，那明人不说暗话，聊点几十亿的生意？",
+          replyText: "陆总，寰宇资本的掌权人亲自看银行基础理财，也不像来买定期理财的吧？既然被你看穿了，那明人不说暗话，聊点几十亿的生意？",
           reactions: [
             { text: "有意思，比我想象中胆子大得多。" },
             { text: "加个星标吧{NAME}，这周四晚上，我请你见识一下陆家嘴真正的牌桌。" }
@@ -1638,9 +1771,9 @@ html, body {
       timeLabel: "周五 09:40",
       shortTime: "周五 09:40",
       messages: [
-        { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "@{NAME} 听你妈说你在银行发大财拿巨额奖金了？" },
-        { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "女孩子留那么多钱干嘛，以后还不是便宜婆家！你表哥下个月结婚还差 200 万买婚房，顺便把他那 40 万网贷也还了，都是一家人，今天下午打我卡上啊！" },
-        { sender: "三舅妈", avatar: "舅", avatarColor: "av-slate", text: "就是呀{NICK}，发财了可不能忘本，赶紧帮衬帮衬你表哥嘛！" }
+        { sender: "二姑", avatar: "姑", avatarColor: "p-amber", text: "@{NAME} 听你妈说你在银行发大财拿巨额奖金了？" },
+        { sender: "二姑", avatar: "姑", avatarColor: "p-amber", text: "女孩子留那么多钱干嘛，以后还不是便宜婆家！你表哥下个月结婚还差 200 万买婚房，顺便把他那 40 万网贷也还了，都是一家人，今天下午打我卡上啊！" },
+        { sender: "三舅妈", avatar: "舅", avatarColor: "p-slate", text: "就是呀{NICK}，发财了可不能忘本，赶紧帮衬帮衬你表哥嘛！" }
       ],
       choices: [
         {
@@ -1648,7 +1781,7 @@ html, body {
           hint: "极致解压！｜资金 -0.8亿｜声望 +10｜低调 -6｜解锁徽章「家族群发疯第一名」",
           replyText: "二姑，我钱是我凭本事赚的，凭什么拿去填表哥赌博网贷的无底洞？对了，你们家租的那栋公寓我刚整栋买下来了，下个月房租翻倍，不交就麻溜搬走！",
           reactions: [
-            { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "刘珊你个没良心的白眼狼！！……等等，房东刚发消息说整栋楼换老板了？！" },
+            { sender: "二姑", avatar: "姑", avatarColor: "p-amber", text: "刘珊你个没良心的白眼狼！！……等等，房东刚发消息说整栋楼换老板了？！" },
             { system: "你潇洒退出群聊，顺手把二姑拉黑。" }
           ],
           effects: { money: -0.8, rep: 10, stealth: -6, achievements: ["ach_mad_lit"] },
@@ -1659,7 +1792,7 @@ html, body {
           hint: "合法合规拿捏｜控盘 +6｜沈律师 +6",
           replyText: "行啊二姑，借 200 万没问题，我让律师把正规抵押合同发群里了。表哥签完字明天去我投资的物流园搬砖抵利息，干满十年两清！",
           reactions: [
-            { sender: "二姑", avatar: "姑", avatarColor: "av-amber", text: "啊？一家人还签什么合同……那、那算了，我们再想想办法。" }
+            { sender: "二姑", avatar: "姑", avatarColor: "p-amber", text: "啊？一家人还签什么合同……那、那算了，我们再想想办法。" }
           ],
           effects: { ctrl: 6, shen: 6 },
           next: "n_d5_uncle"
@@ -1714,8 +1847,8 @@ html, body {
 };
 </script>
   <script>(function () {
-  var SAVE_KEY = "wecom_rm_heir_save_v3";
-  var META_KEY = "wecom_rm_heir_meta_v3";
+  var SAVE_KEY = "wecom_rm_heir_save_v4";
+  var META_KEY = "wecom_rm_heir_meta_v4";
 
   var memStore = {};
   function safeGet(k) {
@@ -1730,6 +1863,22 @@ html, body {
     try { window.localStorage.removeItem(k); } catch (e) {}
   }
 
+  // 1:1 复刻截图里的 10 个企业微信应用矢量 SVG 图标
+  var APP_SVGS = {
+    "1n": "<svg width='28' height='28' viewBox='0 0 32 32'><polygon points='16,3 27,9.5 27,22.5 16,29 5,22.5 5,9.5' fill='#fff'/><text x='16' y='19.5' text-anchor='middle' font-size='9.5' font-weight='800' fill='#f56c2d' font-family='-apple-system,sans-serif'>1+N</text></svg>",
+    "yk": "<svg width='26' height='26' viewBox='0 0 28 28' fill='#fff'><path d='M14 23v-9' stroke='#fff' stroke-width='2.4' stroke-linecap='round'/><path d='M14 15c0-5.5 4.2-8.5 9.2-8.5-.2 5.4-3.4 9.2-9.2 8.5z'/><path d='M14 17c0-4.8-3.6-7.6-8.2-7.6.2 4.7 3 8.2 8.2 7.6z'/></svg>",
+    "news": "<svg width='25' height='25' viewBox='0 0 28 28' fill='none'><rect x='4' y='5' width='20' height='18' rx='3' fill='#fff'/><rect x='7.5' y='9' width='7' height='2.2' rx='1' fill='#f7c524'/><rect x='7.5' y='13.2' width='13' height='2' rx='1' fill='#f7c524'/><rect x='7.5' y='17.2' width='10' height='2' rx='1' fill='#f7c524'/></svg>",
+    "moment": "<svg width='26' height='26' viewBox='0 0 28 28' fill='none'><circle cx='14' cy='14' r='9.5' stroke='#fff' stroke-width='2.2'/><path d='M14 4.5l3 8.5M22.2 9.2l-8.2 3M22.2 18.8l-7.2-5.5M14 23.5l-3-8.5M5.8 18.8l8.2-3M5.8 9.2l7.2 5.5' stroke='#fff' stroke-width='1.7' stroke-linecap='round'/></svg>",
+    "cal": "<svg width='25' height='25' viewBox='0 0 28 28' fill='none'><rect x='4.5' y='6.5' width='19' height='16.5' rx='2.8' stroke='#fff' stroke-width='2.1'/><line x1='4.5' y1='11.5' x2='23.5' y2='11.5' stroke='#fff' stroke-width='2'/><line x1='9.5' y1='4' x2='9.5' y2='8' stroke='#fff' stroke-width='2.2' stroke-linecap='round'/><line x1='18.5' y1='4' x2='18.5' y2='8' stroke='#fff' stroke-width='2.2' stroke-linecap='round'/><rect x='8' y='14.5' width='3' height='2.5' rx='.6' fill='#fff'/><rect x='12.5' y='14.5' width='3' height='2.5' rx='.6' fill='#fff'/><rect x='17' y='14.5' width='3' height='2.5' rx='.6' fill='#fff'/><rect x='8' y='18.5' width='3' height='2.5' rx='.6' fill='#fff'/><rect x='12.5' y='18.5' width='3' height='2.5' rx='.6' fill='#fff'/></svg>",
+    "commute": "<svg width='25' height='25' viewBox='0 0 28 28' fill='none'><path d='M14 4.5c-4.7 0-8.5 3.7-8.5 8.3 0 5.4 7.3 10.6 8 11.1a.9.9 0 0 0 1 0c.7-.5 8-5.7 8-11.1 0-4.6-3.8-8.3-8.5-8.3z' fill='#fff'/><path d='M14 9v4.2l2.8 1.8' stroke='#f59b23' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+    "todo": "<svg width='25' height='25' viewBox='0 0 28 28' fill='none'><rect x='5.5' y='5' width='15.5' height='18.5' rx='2.5' stroke='#fff' stroke-width='2.1'/><line x1='9' y1='10.5' x2='17' y2='10.5' stroke='#fff' stroke-width='2' stroke-linecap='round'/><line x1='9' y1='14.8' x2='15' y2='14.8' stroke='#fff' stroke-width='2' stroke-linecap='round'/><path d='M17.5 18.5l4.2-4.2 1.8 1.8-4.2 4.2-2.4.6.6-2.4z' fill='#fff'/></svg>",
+    "wecom": "<svg width='28' height='28' viewBox='0 0 32 32' fill='none'><path d='M15 6C9.5 6 5 9.8 5 14.5c0 2.5 1.3 4.8 3.3 6.3L7.4 24l3.8-1.4c1.2.4 2.5.6 3.8.6 5.5 0 10-3.8 10-8.7S20.5 6 15 6z' stroke='#2f7cf6' stroke-width='2.2'/><circle cx='24' cy='21' r='2.1' fill='#f59b23'/><circle cx='21' cy='24.5' r='1.7' fill='#3bc154'/><circle cx='26.5' cy='24.2' r='1.6' fill='#fa5151'/></svg>",
+    "mass": "<svg width='25' height='25' viewBox='0 0 28 28' fill='none'><path d='M6 12.2v4.6a1.5 1.5 0 0 0 1.5 1.5H10l8.5 3.8a1 1 0 0 0 1.4-.9V7.8a1 1 0 0 0-1.4-.9L10 10.7H7.5A1.5 1.5 0 0 0 6 12.2z' fill='#fff'/><path d='M9.5 18.3l1.3 3.7h2.4l-1.1-3.7' fill='#fff'/></svg>",
+    "week": "<svg width='25' height='25' viewBox='0 0 28 28' fill='none'><rect x='6' y='6.5' width='16' height='17' rx='2.5' fill='#fff'/><rect x='10.5' y='4' width='7' height='4' rx='1.5' fill='#fff' stroke='#3498f7' stroke-width='1.5'/><rect x='9.5' y='12' width='9' height='2' rx='1' fill='#3498f7'/><rect x='9.5' y='16' width='6.5' height='2' rx='1' fill='#3498f7'/></svg>"
+  };
+
+  var MUTE_SVG = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round'><path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9'/><line x1='3' y1='3' x2='21' y2='21'/></svg>";
+
   function defaultState(name) {
     return {
       playerName: name || "刘珊",
@@ -1742,7 +1891,7 @@ html, body {
       lu: 0,
       flags: {},
       currentNode: "n_d1_boss",
-      chats: {},        // { chatId: { messages: [...], unread: 0, lastText: "", lastTime: "", updatedAt: 0 } }
+      chats: {},
       ended: false,
       endingId: null,
       endingChatId: null
@@ -1750,45 +1899,33 @@ html, body {
   }
 
   function defaultMeta() {
-    return {
-      endings: {},
-      achievements: {},
-      runs: 0,
-      lastPlayerName: "刘珊"
-    };
+    return { endings: {}, achievements: {}, runs: 0, lastPlayerName: "刘珊" };
   }
 
   function loadMeta() {
     try {
       var raw = safeGet(META_KEY);
       return raw ? Object.assign(defaultMeta(), JSON.parse(raw)) : defaultMeta();
-    } catch (e) {
-      return defaultMeta();
-    }
+    } catch (e) { return defaultMeta(); }
   }
-
   function saveMeta() { safeSet(META_KEY, JSON.stringify(meta)); }
-
   function loadSave() {
-    try {
-      var raw = safeGet(SAVE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
+    try { var raw = safeGet(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
-
-  function persistSave() {
-    if (state) safeSet(SAVE_KEY, JSON.stringify(state));
-  }
+  function persistSave() { if (state) safeSet(SAVE_KEY, JSON.stringify(state)); }
 
   var meta = loadMeta();
   var state = loadSave();
   var activeTab = "msg";
-  var openChatId = null;     // 当前打开的剧情 chatId 或 decoyId
-  var openChatKind = null;   // "story" | "decoy"
+  var openChatId = null;
+  var openChatKind = null;
   var pushTargetChatId = null;
   var pushTimer = null;
+
+  // 逐条播放队列状态（支持点击屏幕立即跳过等待）
+  var queueTimers = [];
+  var isAnimatingQueue = false;
+  var finishQueueNow = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -1800,23 +1937,42 @@ html, body {
       .replace(/"/g, "&quot;");
   }
 
-  function fmt(text) {
+  function rawFmt(text) {
     var n = (state && state.playerName) || meta.lastPlayerName || "刘珊";
     var nick = n.length >= 2 ? (n.slice(-1) + n.slice(-1)) : n;
-    return esc(String(text || "").replace(/\{NAME\}/g, n).replace(/\{NICK\}/g, nick));
+    return String(text || "").replace(/\{NAME\}/g, n).replace(/\{NICK\}/g, nick);
   }
 
-  function showToast(msg, tag) {
+  function fmt(text) {
+    return esc(rawFmt(text));
+  }
+
+  function showToast(msg) {
     var stack = $("toastLayer");
     var el = document.createElement("div");
     el.className = "toast";
-    el.innerHTML = "<span>" + esc(msg) + "</span><span class='toast-tag'>" + esc(tag || "提醒") + "</span>";
+    el.textContent = msg;
     stack.appendChild(el);
     setTimeout(function () {
       el.style.opacity = "0";
       el.style.transition = "opacity 0.25s";
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
-    }, 2400);
+    }, 1800);
+  }
+
+  function clearAnimTimers() {
+    queueTimers.forEach(clearTimeout);
+    queueTimers = [];
+    isAnimatingQueue = false;
+    finishQueueNow = null;
+    setTypingState(false);
+    var oldTyping = $("chatFeed") && $("chatFeed").querySelector(".typing-row");
+    if (oldTyping) oldTyping.remove();
+  }
+
+  function setTypingState(isTyping) {
+    var sub = $("chatTypingSub");
+    if (sub) sub.classList.toggle("hidden", !isTyping);
   }
 
   function showPushBanner(chatId, previewText) {
@@ -1824,10 +1980,10 @@ html, body {
     if (!ch) return;
     pushTargetChatId = chatId;
     var av = $("pushAvatar");
-    av.className = "chat-avatar " + (ch.avatarColor || "av-blue");
-    av.textContent = ch.avatar || "讯";
+    av.className = "chat-avatar " + (ch.avatarColor || "p-blue");
+    av.textContent = ch.shortAvatar || ch.avatar || "讯";
     $("pushSender").textContent = ch.name;
-    $("pushText").textContent = fmt(previewText).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    $("pushText").textContent = rawFmt(previewText);
     $("pushBanner").classList.add("show");
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
@@ -1841,7 +1997,6 @@ html, body {
     if (!meta.achievements[id]) {
       meta.achievements[id] = Date.now();
       saveMeta();
-      showToast("达成徽章：" + ach.title, "徽章");
     }
   }
 
@@ -1854,73 +2009,81 @@ html, body {
 
   function ensureChatBucket(chatId) {
     if (!state.chats[chatId]) {
-      state.chats[chatId] = { messages: [], unread: 0, lastText: "", lastTime: "", updatedAt: 0 };
+      state.chats[chatId] = { messages: [], pendingIn: [], unread: 0, lastText: "", lastTime: "", updatedAt: 0 };
     }
+    if (!state.chats[chatId].pendingIn) state.chats[chatId].pendingIn = [];
     return state.chats[chatId];
   }
 
-  function deliverNodeMessages(nodeId, silent) {
+  // 把节点消息投入目标聊天框（如果没打开该聊天框，则暂存在 pendingIn，打开时带“对方正在输入”丝滑弹出！）
+  function enqueueNodeMessages(nodeId, silent) {
     var node = window.GAME_DATA.nodes[nodeId];
     if (!node) return;
+    var ch = window.GAME_DATA.chats[node.chatId];
     var bucket = ensureChatBucket(node.chatId);
-    if (node.day && node.day !== state.day) {
-      state.day = node.day;
-    }
-    if (node.timeLabel) {
-      bucket.messages.push({ type: "time", text: node.timeLabel });
-    }
+    if (node.day && node.day !== state.day) state.day = node.day;
+
+    var batch = [];
+    if (node.timeLabel) batch.push({ type: "time", text: node.timeLabel });
     var lastPreview = "";
     (node.messages || []).forEach(function (m) {
       if (m.system) {
-        bucket.messages.push({ type: "sys", text: m.system });
+        batch.push({ type: "sys", text: m.system });
       } else {
-        bucket.messages.push({
+        batch.push({
           type: "in",
-          sender: m.sender || window.GAME_DATA.chats[node.chatId].name,
-          avatar: m.avatar || window.GAME_DATA.chats[node.chatId].avatar,
-          avatarColor: m.avatarColor || window.GAME_DATA.chats[node.chatId].avatarColor,
+          sender: m.sender || ch.name,
+          avatar: m.avatar || ch.shortAvatar || ch.avatar,
+          avatarColor: m.avatarColor || ch.avatarColor,
           text: m.text
         });
         lastPreview = m.text;
       }
     });
-    bucket.lastText = lastPreview || "新消息";
+
+    bucket.lastText = (ch.isGroup && node.messages && node.messages.length && node.messages[0].sender)
+      ? (node.messages[node.messages.length - 1].sender + "：" + lastPreview)
+      : (lastPreview || "新消息");
     bucket.lastTime = node.shortTime || ("Day " + state.day);
     bucket.updatedAt = Date.now();
 
-    var isCurrentlyViewing = (openChatKind === "story" && openChatId === node.chatId);
-    if (!isCurrentlyViewing) {
-      bucket.unread = (bucket.unread || 0) + (node.messages ? node.messages.filter(function (x) { return !x.system; }).length : 1);
-      if (!silent) {
-        showPushBanner(node.chatId, lastPreview);
-      }
+    var viewingThis = (openChatKind === "story" && openChatId === node.chatId);
+    if (viewingThis) {
+      playIncomingBatch(node.chatId, batch, function () {
+        renderBottomArea(node.chatId);
+      });
+    } else {
+      bucket.pendingIn = bucket.pendingIn.concat(batch);
+      var msgCount = batch.filter(function (x) { return x.type === "in"; }).length || 1;
+      bucket.unread = (bucket.unread || 0) + msgCount;
+      if (!silent) showPushBanner(node.chatId, lastPreview);
     }
   }
 
   function initGameIfNeeded(customName) {
     if (!state) {
       state = defaultState(customName || meta.lastPlayerName);
-      // 初始同时投递一条部门大群的铺垫消息，让列表一开始就超像真实企业微信
       var grp = ensureChatBucket("chat_group");
       grp.messages.push({ type: "time", text: "今天 09:20" });
       grp.messages.push({
         type: "in",
         sender: "林薇薇",
-        avatar: "薇",
-        avatarColor: "av-rose",
-        text: "早呀姐妹们～刚开了一笔 50 万的季季享，今天指标稳了一半啦[开心]"
+        avatar: "薇薇",
+        avatarColor: "p-rose",
+        text: "早呀姐妹们～刚开了一笔 50 万的三个月定期理财，今天指标稳了一半啦[开心]"
       });
-      grp.lastText = "林薇薇：早呀姐妹们～刚开了一笔 50 万的季季享...";
+      grp.lastText = "林薇薇：早呀姐妹们～刚开了一笔 50 万的定期理财...";
       grp.lastTime = "09:20";
       grp.updatedAt = Date.now() - 5000;
       grp.unread = 0;
 
-      deliverNodeMessages(state.currentNode, true);
+      enqueueNodeMessages(state.currentNode, true);
       persistSave();
     }
   }
 
   function restartGame(customName) {
+    clearAnimTimers();
     var name = (customName || meta.lastPlayerName || "刘珊").trim() || "刘珊";
     meta.lastPlayerName = name;
     saveMeta();
@@ -1929,126 +2092,54 @@ html, body {
     openChatId = null;
     openChatKind = null;
     $("chatScreen").classList.remove("open");
+    $("mainScreen").classList.remove("pushed");
     initGameIfNeeded(name);
     updateBadges();
     switchTab("msg");
-    showToast("已开启新周目，点击红点消息开聊！", "新开局");
+    showToast("已开启新周目");
   }
 
-  function updateBadges() {
-    var total = 1; // 养客神器固定1条
+  function getTotalUnread() {
+    var total = 2; // 养客神器(1) + 行业资讯(1)
     if (state && state.chats) {
       Object.keys(state.chats).forEach(function (cid) {
         total += (state.chats[cid].unread || 0);
       });
     }
+    return total;
+  }
+
+  function updateBadges() {
+    var total = getTotalUnread();
     $("topUnreadBadge").textContent = String(total);
     $("tabUnreadBadge").textContent = String(total);
+    $("backUnreadPill").textContent = String(total);
   }
 
-  function updateChatKPI() {
-    if (!state) return;
-    $("kMoney").textContent = state.money.toFixed(1) + "亿";
-    $("kRep").textContent = String(Math.round(state.rep));
-    $("kCtrl").textContent = String(Math.round(state.ctrl));
-    $("kStealth").textContent = String(Math.round(state.stealth));
-    $("kStealthWrap").classList.toggle("danger", state.stealth <= 35);
-    $("kDay").textContent = state.day + "/5";
-  }
-
-  // 1:1 复刻截图里的银行企业微信日常应用（全部可点开当防老板挡箭牌）
+  // 1:1 复刻你截图里的 10 个企业微信官方/银行应用行
   var DECOY_CHATS = [
-    {
-      id: "decoy_1n",
-      name: "1+N物料库",
-      iconText: "1+N",
-      iconCls: "ic-orange",
-      dot: true,
-      time: "12:00",
-      preview: "[4条] 提醒您发朋友圈啦",
-      messages: [
-        { time: "今天 12:00", title: "午间获客话术", text: "提醒您发朋友圈啦：年底资金规划正当时，稳健配置方案已上传至物料库。" }
-      ]
-    },
-    {
-      id: "decoy_yk",
-      name: "养客神器",
-      iconText: "养客",
-      iconCls: "ic-green",
-      badge: 1,
-      time: "11:25",
-      preview: "理财产品浏览断点 10s",
-      messages: [
-        { time: "今天 11:25", title: "客户浏览轨迹提醒", text: "客户【陆*先生】刚刚查看了《私行尊享季季享》产品页，停留 10s，建议及时外呼跟进。" }
-      ]
-    },
-    {
-      id: "decoy_news",
-      name: "行业资讯",
-      iconText: "资讯",
-      iconCls: "ic-yellow",
-      time: "10:52",
-      preview: "行业投顾：37岁银行员工已经开始考虑内退了",
-      messages: [
-        { time: "今天 10:52", title: "今日投顾精选", text: "1. 行业投顾：37岁银行员工已经开始考虑内退了\n2. 年末银行揽储与 AUM 冲刺观察\n3. 高净值客户家族信托配置需求持续攀升" }
-      ]
-    },
-    {
-      id: "decoy_moment",
-      name: "客户朋友圈",
-      iconText: "圈子",
-      iconCls: "ic-green",
-      time: "8:53",
-      preview: "【12月9日早报】日出有光，早报有料，平安银行与您...",
-      messages: [
-        { time: "今天 08:53", title: "12月9日早报", text: "日出有光，早报有料。今日A股小幅高开，消费与算力板块活跃，可结合客户风险偏好做好配置建议。" }
-      ]
-    },
-    {
-      id: "decoy_cal",
-      name: "接触日历",
-      iconText: "日历",
-      iconCls: "ic-blue",
-      time: "8:53",
-      preview: "物料提醒通知",
-      messages: [
-        { time: "今天 08:53", title: "本周外呼跟进提醒", text: "本周共有 6 位潜力客户理财即将到期，请及时预约续作。" }
-      ]
-    },
-    {
-      id: "decoy_commute",
-      name: "通勤提醒",
-      iconText: "通勤",
-      iconCls: "ic-amber",
-      time: "8:15",
-      preview: "雷电黄色预警生效中，出行避开大树。点击查看最佳...",
-      messages: [
-        { time: "今天 08:15", title: "天气提示", text: "预计傍晚有短时阵雨，下班记得带伞。" }
-      ]
-    },
-    {
-      id: "decoy_wecom",
-      name: "企业微信团队",
-      iconText: "企微",
-      iconCls: "ic-white",
-      time: "昨天",
-      preview: "登录操作通知",
-      messages: [
-        { time: "昨天 09:04", title: "安全登录通知", text: "你的企业微信账号已在新设备（iPhone）登录。" }
-      ]
-    },
-    {
-      id: "decoy_mass",
-      name: "群发助手",
-      iconText: "群发",
-      iconCls: "ic-green",
-      time: "昨天",
-      preview: "管理员通知你群发消息给客户",
-      messages: [
-        { time: "昨天 17:30", title: "群发任务", text: "管理员已下发《年末稳健理财推荐》群发任务，请及时发送给客户。" }
-      ]
-    }
+    { id: "decoy_1n", name: "1+N物料库", svg: "1n", cls: "ic-1n", dot: true, mute: true, time: "12:00", preview: "[4条] 提醒您发朋友圈啦", messages: [{ time: "今天 12:00", text: "提醒您发朋友圈啦：年底稳健资产配置早报已更新至物料库，点击即可转发客户朋友圈。" }] },
+    { id: "decoy_yk", name: "养客神器", svg: "yk", cls: "ic-yk", badge: 1, time: "11:25", preview: "理财产品浏览断点 10s", messages: [{ time: "今天 11:25", text: "客户【陆*先生】刚刚查看了《私行尊享定期理财》产品页，停留 10s，建议及时外呼跟进。" }] },
+    { id: "decoy_news", name: "行业资讯", svg: "news", cls: "ic-news", badge: 1, time: "10:52", preview: "行业投顾：37岁银行员工已经开始考虑内退了", messages: [{ time: "今天 10:52", text: "行业投顾：37岁银行员工已经开始考虑内退了\n年末冲刺季，远程银行团队外呼转化率与私行客户留存成为关注焦点。" }] },
+    { id: "decoy_moment", name: "客户朋友圈", svg: "moment", cls: "ic-moment", time: "8:53", preview: "【12月9日早报】日出有光，早报有料，平安银行与您...", messages: [{ time: "今天 08:53", text: "【12月9日早报】日出有光，早报有料。今日市场小幅高开，可结合客户风险偏好做好稳健产品配置提醒。" }] },
+    { id: "decoy_cal", name: "接触日历", svg: "cal", cls: "ic-cal", time: "8:53", preview: "物料提醒通知", messages: [{ time: "今天 08:53", text: "本周共有 5 位客户理财即将到期，请及时安排电话回访与续作沟通。" }] },
+    { id: "decoy_commute", name: "通勤提醒", svg: "commute", cls: "ic-commute", time: "8:15", preview: "雷电黄色预警生效中，出行避开大树。点击查看最佳...", messages: [{ time: "今天 08:15", text: "雷电黄色预警生效中，晚高峰预计有短时降雨，下班记得带伞。" }] },
+    { id: "decoy_todo", name: "待办中心", svg: "todo", cls: "ic-todo", time: "8:00", preview: "12.9今日待办｜做您贴身的工作小秘书", messages: [{ time: "今天 08:00", text: "今日待办：\n1. 完成重点断点客户外呼回访\n2. 核对本周 AUM 达标明细\n3. 17:30 前提交团队跟进记录" }] },
+    { id: "decoy_wecom", name: "企业微信团队", svg: "wecom", cls: "ic-wecom", time: "昨天", preview: "登录操作通知", messages: [{ time: "昨天 09:04", text: "你的企业微信账号已在新设备（iPhone）登录，如非本人操作请及时修改密码。" }] },
+    { id: "decoy_mass", name: "群发助手", svg: "mass", cls: "ic-mass", time: "昨天", preview: "管理员通知你群发消息给客户", messages: [{ time: "昨天 17:30", text: "管理员通知你群发《年末感恩回馈》消息给客户，请于本周五前完成。" }] },
+    { id: "decoy_week", name: "一周小结", svg: "week", cls: "ic-week", time: "星期五", preview: "上周工作数据已生成，点击查看", messages: [{ time: "星期五 18:05", text: "上周外呼沟通 186 次，有效联系客户 32 人，工作小结已归档。" }] }
   ];
+
+  function renderAvatarHtml(ch) {
+    if (ch.isGroup && ch.gridCells) {
+      return "<div class='group-grid-icon'>"
+        + ch.gridCells.map(function (cell) {
+            return "<span class='group-cell " + cell[1] + "'>" + esc(cell[0]) + "</span>";
+          }).join("")
+        + "</div>";
+    }
+    return "<div class='app-icon person " + (ch.avatarColor || "p-blue") + "'>" + esc(ch.shortAvatar || ch.avatar) + "</div>";
+  }
 
   function getActiveNodeChatId() {
     if (!state || state.ended) return null;
@@ -2060,9 +2151,9 @@ html, body {
     initGameIfNeeded();
     var activeChatId = getActiveNodeChatId();
 
-    // 整理已激活的剧情联系人，按“当前待回复 > 有未读 > 最近更新”排序
     var storyChatIds = Object.keys(state.chats).filter(function (cid) {
-      return state.chats[cid] && state.chats[cid].messages && state.chats[cid].messages.length > 0;
+      var b = state.chats[cid];
+      return b && ((b.messages && b.messages.length) || (b.pendingIn && b.pendingIn.length));
     });
     storyChatIds.sort(function (a, b) {
       if (a === activeChatId) return -1;
@@ -2083,35 +2174,32 @@ html, body {
       var badgeHtml = bucket.unread > 0
         ? "<span class='icon-badge'>" + bucket.unread + "</span>"
         : (isPending ? "<span class='icon-dot'></span>" : "");
-      var tagHtml = isPending ? "<span class='msg-tag-inline'>[待回复]</span> " : "";
+      var atPrefix = (isPending && ch.isGroup) ? "<span class='msg-at-tag'>[有人@我]</span> " : "";
 
       html += ""
         + "<button class='msg-row " + (isPending ? "pinned" : "") + "' data-story-chat='" + cid + "' type='button'>"
-        + "  <div class='msg-icon-wrap'>"
-        + "    <div class='app-icon " + (ch.iconCls || "ic-blue") + "'>" + esc(ch.avatar) + "</div>"
-        +      badgeHtml
-        + "  </div>"
+        + "  <div class='msg-icon-wrap'>" + renderAvatarHtml(ch) + badgeHtml + "</div>"
         + "  <div class='msg-body'>"
         + "    <div class='msg-top'>"
         + "      <span class='msg-name'>" + esc(ch.name) + "</span>"
         + "      <span class='msg-time'>" + esc(bucket.lastTime || "刚刚") + "</span>"
         + "    </div>"
         + "    <div class='msg-bottom'>"
-        + "      <span class='msg-preview'>" + tagHtml + fmt(bucket.lastText) + "</span>"
+        + "      <span class='msg-preview'>" + atPrefix + fmt(bucket.lastText) + "</span>"
         + "    </div>"
         + "  </div>"
         + "</button>";
     });
 
-    // 紧接着渲染逼真的银行企业微信日常应用
     DECOY_CHATS.forEach(function (c) {
       var badgeHtml = c.badge
         ? "<span class='icon-badge'>" + c.badge + "</span>"
         : (c.dot ? "<span class='icon-dot'></span>" : "");
+      var muteHtml = c.mute ? "<span class='mute-icon'>" + MUTE_SVG + "</span>" : "";
       html += ""
         + "<button class='msg-row' data-decoy='" + c.id + "' type='button'>"
         + "  <div class='msg-icon-wrap'>"
-        + "    <div class='app-icon " + c.iconCls + "'>" + esc(c.iconText) + "</div>"
+        + "    <div class='app-icon " + c.cls + "'>" + APP_SVGS[c.svg] + "</div>"
         +      badgeHtml
         + "  </div>"
         + "  <div class='msg-body'>"
@@ -2121,6 +2209,7 @@ html, body {
         + "    </div>"
         + "    <div class='msg-bottom'>"
         + "      <span class='msg-preview'>" + esc(c.preview) + "</span>"
+        +        muteHtml
         + "    </div>"
         + "  </div>"
         + "</button>";
@@ -2132,105 +2221,83 @@ html, body {
     var sBtns = $("tabContent").querySelectorAll("[data-story-chat]");
     for (var i = 0; i < sBtns.length; i++) {
       (function (btn) {
-        btn.addEventListener("click", function () {
-          openStoryChat(btn.getAttribute("data-story-chat"));
-        });
+        btn.addEventListener("click", function () { openStoryChat(btn.getAttribute("data-story-chat")); });
       })(sBtns[i]);
     }
     var dBtns = $("tabContent").querySelectorAll("[data-decoy]");
     for (var j = 0; j < dBtns.length; j++) {
       (function (btn) {
-        btn.addEventListener("click", function () {
-          openDecoyChat(btn.getAttribute("data-decoy"));
-        });
+        btn.addEventListener("click", function () { openDecoyChat(btn.getAttribute("data-decoy")); });
       })(dBtns[j]);
     }
   }
 
   function renderDocTab() {
     var curName = (state && state.playerName) || meta.lastPlayerName || "刘珊";
-    var html = ""
+    $("tabContent").innerHTML = ""
       + "<div class='panel-pad'>"
       + "  <div class='we-card'>"
-      + "    <div class='we-card-title'><span>主角姓名设置</span><span style='font-size:12px;color:#6b7280;'>即时生效</span></div>"
-      + "    <p style='font-size:13px;color:#6b7280;margin:0 0 10px;'>修改后所有聊天对话里的称呼都会自动更新。</p>"
+      + "    <div class='we-card-title'><span>个人资料设置</span></div>"
+      + "    <p style='font-size:13px;color:#888;margin:0 0 10px;'>修改名字后，所有聊天称呼会自动同步。</p>"
       + "    <input class='ios-input' id='docNameInput' type='text' maxlength='12' value='" + esc(curName) + "' />"
       + "    <button class='we-btn' id='btnSaveName' type='button' style='margin-top:10px;'>保存姓名</button>"
       + "  </div>"
       + "  <div class='we-card'>"
-      + "    <div class='we-card-title'><span>怎么玩 & 防老板指南</span></div>"
-      + "    <p style='font-size:13px;color:#4b5563;margin:0;line-height:1.7;'>"
-      + "      1. 剧情靠<strong>不同人的企业微信聊天框</strong>推进！谁头上冒红点/写着<strong>[待回复]</strong>就点进去聊。<br/>"
-      + "      2. 聊完一个人，顶部会弹出新消息横幅，点横幅就能直接切到下一个人的聊天框。<br/>"
-      + "      3. 老板走过来时点左上角<strong>「&lt; 消息」</strong>一秒退回企业微信列表，顺手点进「养客神器」「行业资讯」毫无破绽。"
+      + "    <div class='we-card-title'><span>操作与防老板提示</span></div>"
+      + "    <p style='font-size:13px;color:#555;margin:0;line-height:1.75;'>"
+      + "      • 聊天页完全还原真实微信/企微，无任何游戏数值干扰。<br/>"
+      + "      • 老板走过来时，<strong>从屏幕左边缘向右滑</strong>或点左上角返回，一秒切回消息列表。<br/>"
+      + "      • 聊天页点右上角 <strong>···</strong> 或切到底部<strong>「工作台」</strong>，可随时悄悄查看百亿资金和好感进度。<br/>"
+      + "      • 消息逐条弹出时，轻点屏幕空白处可立即显示全部消息。"
       + "    </p>"
       + "  </div>"
       + "</div>";
-    $("tabContent").innerHTML = html;
     $("btnSaveName").addEventListener("click", function () {
       var val = ($("docNameInput").value || "").trim() || "刘珊";
       meta.lastPlayerName = val;
       saveMeta();
-      if (state) {
-        state.playerName = val;
-        persistSave();
-      }
-      showToast("主角已改为：" + val, "已保存");
+      if (state) { state.playerName = val; persistSave(); }
+      showToast("已修改为：" + val);
     });
   }
 
   function renderContactsTab() {
     var shen = state ? Math.round(state.shen) : 15;
     var lu = state ? Math.round(state.lu) : 0;
-    var zhangStatus = (state && state.flags.zhang_down) ? "已被停职查办" : "天天催外呼";
-    var chenStatus = (state && state.flags.ex_humiliated) ? "颜面扫地" : "还在装大款";
+    var zhangStatus = (state && state.flags.zhang_down) ? "已停职" : "在职";
+    var chenStatus = (state && state.flags.ex_humiliated) ? "已拉黑" : "微信好友";
 
-    var html = ""
+    $("tabContent").innerHTML = ""
       + "<div class='panel-pad'>"
       + "  <div class='we-card'>"
-      + "    <div class='we-card-title'><span>核心人物（点击可回顾聊天）</span></div>"
+      + "    <div class='we-card-title'><span>星标联系人</span></div>"
       + "    <div class='contact-row' data-jump='chat_shen' style='cursor:pointer;'>"
-      + "      <div class='chat-avatar av-blue'>沈</div>"
-      + "      <div class='contact-info'><div class='contact-name'>沈知行</div><div class='contact-desc'>家族信托律师 · 嘴毒心软护短狂魔</div></div>"
-      + "      <span class='contact-score'>好感 " + shen + "</span>"
+      + "      <div class='chat-avatar p-blue'>知行</div>"
+      + "      <div class='contact-info'><div class='contact-name'>沈知行</div><div class='contact-desc'>家族信托律师 · 嘴毒心软护短</div></div>"
+      + "      <span class='contact-score'>默契 " + shen + "</span>"
       + "    </div>"
       + "    <div class='contact-row' data-jump='chat_lu' style='cursor:pointer;'>"
-      + "      <div class='chat-avatar av-purple'>陆</div>"
-      + "      <div class='contact-info'><div class='contact-name'>陆沉舟</div><div class='contact-desc'>神秘私行大佬 · 外呼打出来的顶级资本</div></div>"
-      + "      <span class='contact-score'>好感 " + lu + "</span>"
+      + "      <div class='chat-avatar p-indigo'>沉舟</div>"
+      + "      <div class='contact-info'><div class='contact-name'>陆沉舟</div><div class='contact-desc'>寰宇资本 · 外呼钓来的顶级大佬</div></div>"
+      + "      <span class='contact-score'>默契 " + lu + "</span>"
       + "    </div>"
       + "  </div>"
       + "  <div class='we-card'>"
-      + "    <div class='we-card-title'><span>职场与生活关系网</span></div>"
-      + "    <div class='contact-row'>"
-      + "      <div class='chat-avatar av-slate'>张</div>"
-      + "      <div class='contact-info'><div class='contact-name'>张海涛</div><div class='contact-desc'>远程团队长 · 催外呼画大饼专业户</div></div>"
-      + "      <span class='contact-score'>" + zhangStatus + "</span>"
-      + "    </div>"
-      + "    <div class='contact-row'>"
-      + "      <div class='chat-avatar av-rose'>薇</div>"
-      + "      <div class='contact-info'><div class='contact-name'>林薇薇</div><div class='contact-desc'>同组同事 · 抢大客户专业绿茶</div></div>"
-      + "      <span class='contact-score'>茶艺满级</span>"
-      + "    </div>"
-      + "    <div class='contact-row'>"
-      + "      <div class='chat-avatar av-amber'>陈</div>"
-      + "      <div class='contact-info'><div class='contact-name'>陈浩</div><div class='contact-desc'>前男友 · 嫌你打电话没出息的势利眼</div></div>"
-      + "      <span class='contact-score'>" + chenStatus + "</span>"
-      + "    </div>"
+      + "    <div class='we-card-title'><span>同事与外部联系人</span></div>"
+      + "    <div class='contact-row'><div class='chat-avatar p-slate'>海涛</div><div class='contact-info'><div class='contact-name'>张海涛</div><div class='contact-desc'>远程营销团队长</div></div><span class='contact-score'>" + zhangStatus + "</span></div>"
+      + "    <div class='contact-row'><div class='chat-avatar p-rose'>薇薇</div><div class='contact-info'><div class='contact-name'>林薇薇</div><div class='contact-desc'>远程营销一组</div></div><span class='contact-score'>同组</span></div>"
+      + "    <div class='contact-row'><div class='chat-avatar p-amber'>陈浩</div><div class='contact-info'><div class='contact-name'>陈浩</div><div class='contact-desc'>前男友</div></div><span class='contact-score'>" + chenStatus + "</span></div>"
       + "  </div>"
       + "</div>";
-    $("tabContent").innerHTML = html;
 
     var jumps = $("tabContent").querySelectorAll("[data-jump]");
     for (var i = 0; i < jumps.length; i++) {
       (function (el) {
         el.addEventListener("click", function () {
           var cid = el.getAttribute("data-jump");
-          if (state && state.chats[cid] && state.chats[cid].messages.length) {
-            openStoryChat(cid);
-          } else {
-            showToast("还没和 TA 聊上天，先推进主线消息吧！", "提示");
-          }
+          var b = state && state.chats[cid];
+          if (b && (b.messages.length || b.pendingIn.length)) openStoryChat(cid);
+          else showToast("还没加上好友，继续推进消息吧");
         });
       })(jumps[i]);
     }
@@ -2246,17 +2313,17 @@ html, body {
       var a = achs[id];
       var ok = Boolean(meta.achievements[id]);
       return "<div class='archive-item " + (ok ? "unlocked" : "") + "'>"
-        + "<div style='font-size:13.5px;font-weight:600;'>" + (ok ? "★ " + esc(a.title) : "☆ 未解锁徽章") + "</div>"
-        + "<div style='font-size:12px;color:#6b7280;margin-top:2px;'>" + esc(ok ? a.desc : a.hint) + "</div>"
+        + "<div style='font-size:14px;font-weight:500;'>" + (ok ? "★ " + esc(a.title) : "未解锁徽章") + "</div>"
+        + "<div style='font-size:12px;color:#888;margin-top:2px;'>" + esc(ok ? a.desc : a.hint) + "</div>"
         + "</div>";
     }).join("");
 
-    var html = ""
+    $("tabContent").innerHTML = ""
       + "<div class='panel-pad'>"
       + "  <div class='we-card'>"
-      + "    <div class='we-card-title'><span>个人业绩与秘密资产（Day " + (state ? state.day : 1) + "/5）</span></div>"
+      + "    <div class='we-card-title'><span>私密资产看板</span><span style='font-size:12px;color:#888;font-weight:400;'>Day " + (state ? state.day : 1) + " / 5</span></div>"
       + "    <div class='stat-grid'>"
-      + "      <div class='stat-box'><div class='stat-box-label'>秘密可用资金</div><div class='stat-box-val' style='color:#0f766e;'>" + m + "</div></div>"
+      + "      <div class='stat-box'><div class='stat-box-label'>可用资金</div><div class='stat-box-val' style='color:#07c160;'>" + m + "</div></div>"
       + "      <div class='stat-box'><div class='stat-box-label'>行内声望</div><div class='stat-box-val'>" + r + "</div></div>"
       + "      <div class='stat-box'><div class='stat-box-label'>资本控盘</div><div class='stat-box-val'>" + c + "</div></div>"
       + "      <div class='stat-box'><div class='stat-box-label'>低调隐蔽</div><div class='stat-box-val'>" + s + "</div></div>"
@@ -2267,7 +2334,6 @@ html, body {
       +      achList
       + "  </div>"
       + "</div>";
-    $("tabContent").innerHTML = html;
   }
 
   function renderMeTab() {
@@ -2276,25 +2342,24 @@ html, body {
       var e = endings[id];
       var ok = Boolean(meta.endings[id]);
       return "<div class='archive-item " + (ok ? "unlocked" : "") + "'>"
-        + "<div style='font-size:13.5px;font-weight:600;'>" + (ok ? "✓ " + esc(e.title) : "🔒 未解锁第一幕结局") + "</div>"
-        + "<div style='font-size:12px;color:#6b7280;margin-top:2px;'>" + esc(ok ? e.summary : e.hint) + "</div>"
+        + "<div style='font-size:14px;font-weight:500;'>" + (ok ? "✓ " + esc(e.title) : "未解锁第一幕结局") + "</div>"
+        + "<div style='font-size:12px;color:#888;margin-top:2px;'>" + esc(ok ? e.summary : e.hint) + "</div>"
         + "</div>";
     }).join("");
 
-    var html = ""
+    $("tabContent").innerHTML = ""
       + "<div class='panel-pad'>"
       + "  <div class='we-card'>"
-      + "    <div class='we-card-title'><span>千亿继承人 · 远程客户经理篇</span></div>"
-      + "    <p style='font-size:13px;color:#6b7280;margin:0 0 12px;'>当前主角：<strong>" + esc((state && state.playerName) || meta.lastPlayerName) + "</strong> ｜ 已通关周目：" + (meta.runs || 0) + "</p>"
-      + "    <button class='we-btn' id='btnJumpActive' type='button'>回到当前未读聊天</button>"
-      + "    <button class='we-btn ghost' id='btnRestartFromMe' type='button'>重开一局（换条爽剧路线）</button>"
+      + "    <div class='we-card-title'><span>" + esc((state && state.playerName) || meta.lastPlayerName) + "</span><span style='font-size:12px;color:#888;font-weight:400;'>已通关 " + (meta.runs || 0) + " 次</span></div>"
+      + "    <p style='font-size:13px;color:#888;margin:0 0 12px;'>银行远程客户经理 · 千亿继承人第一幕（Day 1–5）</p>"
+      + "    <button class='we-btn green' id='btnJumpActive' type='button'>回到当前未读聊天</button>"
+      + "    <button class='we-btn ghost' id='btnRestartFromMe' type='button'>重开一局（体验其他分支）</button>"
       + "  </div>"
       + "  <div class='we-card'>"
       + "    <div class='we-card-title'><span>第一幕结局图鉴（" + Object.keys(meta.endings).length + "/" + Object.keys(endings).length + "）</span></div>"
       +      endHtml
       + "  </div>"
       + "</div>";
-    $("tabContent").innerHTML = html;
 
     $("btnJumpActive").addEventListener("click", function () {
       var cid = getActiveNodeChatId() || (state && state.endingChatId) || "chat_boss";
@@ -2323,16 +2388,17 @@ html, body {
     else if (tab === "me") renderMeTab();
   }
 
-  // ============ 聊天详情页渲染 ============
+  // ============ 纯净微信聊天页 + 逐条“对方正在输入...”动画 ============
   function openDecoyChat(decoyId) {
+    clearAnimTimers();
     var item = DECOY_CHATS.filter(function (c) { return c.id === decoyId; })[0];
     if (!item) return;
     openChatId = decoyId;
     openChatKind = "decoy";
     $("chatTitle").textContent = item.name;
-    $("chatSubtitle").textContent = "企业内部应用通知";
-    $("chatKpiStrip").classList.add("hidden");
-    $("chatActionDock").innerHTML = "<div style='text-align:center;font-size:12px;color:#9ca3af;padding:4px 0;'>仅支持查看通知</div>";
+    setTypingState(false);
+    $("replyDrawer").innerHTML = "";
+    $("fakeInputText").textContent = "企业应用仅支持查看通知";
 
     var feed = $("chatFeed");
     feed.innerHTML = "";
@@ -2345,49 +2411,16 @@ html, body {
       var row = document.createElement("div");
       row.className = "chat-row";
       row.innerHTML = ""
-        + "<div class='chat-avatar av-slate'>" + esc(item.iconText.slice(0, 2)) + "</div>"
-        + "<div class='chat-col'>"
-        + "  <div class='chat-sender-name'>" + esc(item.name) + "</div>"
-        + "  <div class='chat-bubble'><div class='bubble-title'>" + esc(m.title) + "</div><p>" + esc(m.text) + "</p></div>"
-        + "</div>";
+        + "<div class='app-icon " + item.cls + "' style='width:40px;height:40px;border-radius:6px;flex-shrink:0;'>" + APP_SVGS[item.svg] + "</div>"
+        + "<div class='chat-col'><div class='chat-bubble'><p>" + esc(m.text) + "</p></div></div>";
       feed.appendChild(row);
     });
+
+    $("mainScreen").classList.add("pushed");
     $("chatScreen").classList.add("open");
   }
 
-  function openStoryChat(chatId) {
-    initGameIfNeeded();
-    var ch = window.GAME_DATA.chats[chatId];
-    if (!ch) return;
-    openChatId = chatId;
-    openChatKind = "story";
-    $("pushBanner").classList.remove("show");
-
-    var bucket = ensureChatBucket(chatId);
-    bucket.unread = 0;
-    persistSave();
-    updateBadges();
-
-    $("chatTitle").textContent = ch.name;
-    $("chatSubtitle").textContent = ch.subtitle || "企业微信聊天";
-    $("chatKpiStrip").classList.remove("hidden");
-    updateChatKPI();
-
-    renderStoryChatFeed(chatId);
-    $("chatScreen").classList.add("open");
-  }
-
-  function closeChat() {
-    $("chatScreen").classList.remove("open");
-    if (openChatKind === "story") {
-      unlockAchievement("ach_boss_key");
-    }
-    openChatId = null;
-    openChatKind = null;
-    if (activeTab === "msg") renderMsgTab();
-  }
-
-  function renderBubble(m) {
+  function renderSingleBubble(m, isGroup) {
     if (m.type === "time") {
       var t = document.createElement("div");
       t.className = "time-pill";
@@ -2397,71 +2430,165 @@ html, body {
     if (m.type === "sys") {
       var s = document.createElement("div");
       s.className = "system-tip";
-      s.textContent = fmt(m.text).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+      s.textContent = rawFmt(m.text);
       return s;
     }
     if (m.type === "out") {
       var selfRow = document.createElement("div");
       selfRow.className = "chat-row self";
-      var pillsHtml = "";
-      if (m.pills && m.pills.length) {
-        pillsHtml = "<div class='delta-row'>" + m.pills.map(function (p) {
-          return "<span class='delta-chip " + p.cls + "'>" + esc(p.text) + "</span>";
-        }).join("") + "</div>";
-      }
       selfRow.innerHTML = ""
-        + "<div class='chat-avatar av-blue'>" + esc((state.playerName || "珊").slice(-1)) + "</div>"
-        + "<div class='chat-col'><div class='chat-bubble'>" + fmt(m.text) + pillsHtml + "</div></div>";
+        + "<div class='chat-avatar p-blue'>" + esc((state.playerName || "刘珊").slice(-2)) + "</div>"
+        + "<div class='chat-col'><div class='chat-bubble'><p>" + fmt(m.text) + "</p></div></div>";
       return selfRow;
     }
 
     var row = document.createElement("div");
     row.className = "chat-row";
+    var nameHtml = isGroup ? ("<div class='chat-sender-name'>" + fmt(m.sender) + "</div>") : "";
     row.innerHTML = ""
-      + "<div class='chat-avatar " + (m.avatarColor || "av-slate") + "'>" + esc(m.avatar || "讯") + "</div>"
-      + "<div class='chat-col'>"
-      + "  <div class='chat-sender-name'>" + fmt(m.sender) + "</div>"
-      + "  <div class='chat-bubble'><p>" + fmt(m.text) + "</p></div>"
-      + "</div>";
+      + "<div class='chat-avatar " + (m.avatarColor || "p-slate") + "'>" + esc(m.avatar || "讯") + "</div>"
+      + "<div class='chat-col'>" + nameHtml + "<div class='chat-bubble'><p>" + fmt(m.text) + "</p></div></div>";
     return row;
   }
 
-  function renderStoryChatFeed(chatId) {
+  function scrollFeedBottom(smooth) {
+    requestAnimationFrame(function () {
+      var feed = $("chatFeed");
+      if (smooth && feed.scrollTo) {
+        feed.scrollTo({ top: feed.scrollHeight, behavior: "smooth" });
+      } else {
+        feed.scrollTop = feed.scrollHeight;
+      }
+    });
+  }
+
+  // 逐条播放收到的消息，带真微信“对方正在输入...”与三点动效
+  function playIncomingBatch(chatId, batch, onDone) {
+    clearAnimTimers();
+    var ch = window.GAME_DATA.chats[chatId];
     var bucket = ensureChatBucket(chatId);
     var feed = $("chatFeed");
-    feed.innerHTML = "";
-    bucket.messages.forEach(function (m) {
-      feed.appendChild(renderBubble(m));
-    });
 
-    if (state.ended && state.endingChatId === chatId) {
-      renderEndingCardInChat(state.endingId);
-      scrollFeedBottom();
+    if (!batch || !batch.length) {
+      if (onDone) onDone();
       return;
     }
 
-    var activeNode = !state.ended ? window.GAME_DATA.nodes[state.currentNode] : null;
-    if (activeNode && activeNode.chatId === chatId) {
-      renderChoicesDock(activeNode);
-    } else if (activeNode) {
-      var nextCh = window.GAME_DATA.chats[activeNode.chatId];
-      $("chatActionDock").innerHTML = ""
-        + "<button class='next-chat-btn' id='btnGoNextChat' type='button'>去回复【" + esc(nextCh ? nextCh.name : "新消息") + "】的未读消息 →</button>";
-      $("btnGoNextChat").addEventListener("click", function () {
-        openStoryChat(activeNode.chatId);
-      });
-    } else {
-      $("chatActionDock").innerHTML = "<button class='we-btn' id='btnDockReplay' type='button'>开启新周目</button>";
-      $("btnDockReplay").addEventListener("click", function () { restartGame(state.playerName); });
+    isAnimatingQueue = true;
+    $("replyDrawer").innerHTML = "";
+    $("fakeInputText").textContent = "对方正在输入...";
+    var idx = 0;
+
+    finishQueueNow = function () {
+      clearAnimTimers();
+      for (var k = idx; k < batch.length; k++) {
+        bucket.messages.push(batch[k]);
+        feed.appendChild(renderSingleBubble(batch[k], ch.isGroup));
+      }
+      persistSave();
+      scrollFeedBottom(true);
+      if (onDone) onDone();
+    };
+
+    function step() {
+      if (idx >= batch.length) {
+        clearAnimTimers();
+        persistSave();
+        if (onDone) onDone();
+        return;
+      }
+      var item = batch[idx];
+      if (item.type === "time" || item.type === "sys") {
+        idx++;
+        bucket.messages.push(item);
+        feed.appendChild(renderSingleBubble(item, ch.isGroup));
+        scrollFeedBottom(true);
+        var t0 = setTimeout(step, 260);
+        queueTimers.push(t0);
+        return;
+      }
+
+      // 显示“对方正在输入...”+ 动态三点气泡
+      setTypingState(true);
+      var typingRow = document.createElement("div");
+      typingRow.className = "chat-row typing-row";
+      typingRow.innerHTML = ""
+        + "<div class='chat-avatar " + (item.avatarColor || ch.avatarColor || "p-slate") + "'>" + esc(item.avatar || ch.shortAvatar) + "</div>"
+        + "<div class='chat-col'><div class='chat-bubble typing-bubble'><span class='typing-dot'></span><span class='typing-dot'></span><span class='typing-dot'></span></div></div>";
+      feed.appendChild(typingRow);
+      scrollFeedBottom(true);
+
+      var delay = Math.min(900, Math.max(460, rawFmt(item.text).length * 14));
+      var t1 = setTimeout(function () {
+        if (typingRow.parentNode) typingRow.parentNode.removeChild(typingRow);
+        setTypingState(false);
+        idx++;
+        bucket.messages.push(item);
+        feed.appendChild(renderSingleBubble(item, ch.isGroup));
+        persistSave();
+        scrollFeedBottom(true);
+
+        var t2 = setTimeout(step, 220);
+        queueTimers.push(t2);
+      }, delay);
+      queueTimers.push(t1);
     }
-    scrollFeedBottom();
+
+    step();
   }
 
-  function scrollFeedBottom() {
-    requestAnimationFrame(function () {
-      var feed = $("chatFeed");
-      feed.scrollTop = feed.scrollHeight;
+  function openStoryChat(chatId) {
+    clearAnimTimers();
+    initGameIfNeeded();
+    var ch = window.GAME_DATA.chats[chatId];
+    if (!ch) return;
+    openChatId = chatId;
+    openChatKind = "story";
+    $("pushBanner").classList.remove("show");
+    $("infoSheet").classList.remove("open");
+
+    var bucket = ensureChatBucket(chatId);
+    bucket.unread = 0;
+    var pending = bucket.pendingIn.splice(0, bucket.pendingIn.length);
+    persistSave();
+    updateBadges();
+
+    $("chatTitle").textContent = ch.name;
+    setTypingState(false);
+
+    var feed = $("chatFeed");
+    feed.innerHTML = "";
+    bucket.messages.forEach(function (m) {
+      feed.appendChild(renderSingleBubble(m, ch.isGroup));
     });
+
+    $("mainScreen").classList.add("pushed");
+    $("chatScreen").classList.add("open");
+    scrollFeedBottom(false);
+
+    if (pending.length) {
+      // 等 iOS 推入转场跑完一半再开始逐条发消息，观感最丝滑！
+      var t = setTimeout(function () {
+        playIncomingBatch(chatId, pending, function () {
+          renderBottomArea(chatId);
+        });
+      }, 220);
+      queueTimers.push(t);
+    } else {
+      renderBottomArea(chatId);
+    }
+  }
+
+  function closeChat() {
+    clearAnimTimers();
+    $("infoSheet").classList.remove("open");
+    $("chatScreen").classList.remove("open");
+    $("mainScreen").classList.remove("pushed");
+    if (openChatKind === "story") unlockAchievement("ach_boss_key");
+    openChatId = null;
+    openChatKind = null;
+    updateBadges();
+    if (activeTab === "msg") renderMsgTab();
   }
 
   function checkCond(cond) {
@@ -2472,27 +2599,12 @@ html, body {
   }
 
   function applyEffects(effects) {
-    if (!effects) return [];
-    var pills = [];
-    var keys = [
-      ["money", "资金", "亿", "pos", "neg"],
-      ["rep", "声望", "", "pos", "neg"],
-      ["ctrl", "控盘", "", "pos", "neg"],
-      ["stealth", "低调", "", "pos", "neg"],
-      ["shen", "沈律师", "", "love", "neg"],
-      ["lu", "陆总", "", "love", "neg"]
-    ];
-    keys.forEach(function (k) {
-      var field = k[0], label = k[1], unit = k[2], posCls = k[3], negCls = k[4];
-      if (typeof effects[field] === "number" && effects[field] !== 0) {
-        var d = effects[field];
-        state[field] = field === "money"
-          ? Math.max(0, Math.round((state[field] + d) * 10) / 10)
-          : Math.max(0, Math.min(100, state[field] + d));
-        pills.push({
-          text: label + " " + (d > 0 ? "+" : "") + (field === "money" ? d.toFixed(1) : d) + unit,
-          cls: d > 0 ? posCls : negCls
-        });
+    if (!effects) return;
+    ["money", "rep", "ctrl", "stealth", "shen", "lu"].forEach(function (f) {
+      if (typeof effects[f] === "number" && effects[f] !== 0) {
+        state[f] = f === "money"
+          ? Math.max(0, Math.round((state[f] + effects[f]) * 10) / 10)
+          : Math.max(0, Math.min(100, state[f] + effects[f]));
       }
     });
     if (effects.setFlags) Object.assign(state.flags, effects.setFlags);
@@ -2501,23 +2613,6 @@ html, body {
     if (state.shen >= 40) unlockAchievement("ach_shen_close");
     if (state.lu >= 30) unlockAchievement("ach_lu_close");
     if (state.shen >= 35 && state.lu >= 25) unlockAchievement("ach_both");
-    return pills;
-  }
-
-  function renderChoicesDock(node) {
-    var dock = $("chatActionDock");
-    var list = (node.choices || []).filter(function (c) { return checkCond(c.condition); });
-    dock.innerHTML = "<div class='dock-label'><span>选择怎么回 TA</span><span>点一下发送</span></div><div class='choice-stack' id='choiceStack'></div>";
-    var stack = $("choiceStack");
-    list.forEach(function (choice) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "choice-btn";
-      btn.innerHTML = "<span class='choice-main'>" + fmt(choice.label) + "</span>"
-        + (choice.hint ? "<span class='choice-hint'>" + fmt(choice.hint) + "</span>" : "");
-      btn.addEventListener("click", function () { handleChoice(node, choice); });
-      stack.appendChild(btn);
-    });
   }
 
   function resolveEndingId() {
@@ -2534,97 +2629,215 @@ html, body {
     unlockEnding(endingId);
 
     var feed = $("chatFeed");
+    var existing = feed.querySelector(".ending-box");
+    if (existing) existing.remove();
+
     var box = document.createElement("div");
     box.className = "ending-box";
     box.innerHTML = ""
-      + "<span class='mini-tag' style='margin-bottom:6px;display:inline-block;'>" + esc(ending.badge) + "</span>"
-      + "<div style='font-size:17px;font-weight:700;margin-bottom:8px;'>" + fmt(ending.title) + "</div>"
-      + ending.paragraphs.map(function (p) { return "<p style='margin:0 0 8px;font-size:14px;line-height:1.65;'>" + fmt(p) + "</p>"; }).join("")
-      + "<div style='font-size:12px;color:#64748b;background:#f8fafc;padding:9px;border-radius:8px;margin-top:8px;'>"
-      + "  资金 <strong>" + state.money.toFixed(1) + "亿</strong> · 声望 <strong>" + Math.round(state.rep) + "</strong> · 控盘 <strong>" + Math.round(state.ctrl) + "</strong> · 低调 <strong>" + Math.round(state.stealth) + "</strong><br/>"
-      + "  沈知行 <strong>" + Math.round(state.shen) + "</strong> · 陆沉舟 <strong>" + Math.round(state.lu) + "</strong>"
+      + "<div style='font-size:12px;color:#07c160;font-weight:600;margin-bottom:4px;'>" + esc(ending.badge) + "</div>"
+      + "<div style='font-size:17px;font-weight:600;margin-bottom:8px;'>" + fmt(ending.title) + "</div>"
+      + ending.paragraphs.map(function (p) { return "<p style='margin:0 0 8px;font-size:14.5px;line-height:1.62;color:#333;'>" + fmt(p) + "</p>"; }).join("")
+      + "<div style='font-size:12px;color:#888;background:#f7f7f7;padding:9px 10px;border-radius:8px;margin-top:10px;'>"
+      + "  当前可用资金 " + state.money.toFixed(1) + "亿 · 沈知行默契 " + Math.round(state.shen) + " · 陆沉舟默契 " + Math.round(state.lu)
       + "</div>";
     feed.appendChild(box);
 
-    $("chatActionDock").innerHTML = ""
-      + "<button class='we-btn' id='btnEndReplay' type='button'>重开一局（换条爽剧路线）</button>"
-      + "<button class='we-btn ghost' id='btnEndToMe' type='button'>查看结局图鉴与徽章</button>";
+    $("replyDrawer").innerHTML = ""
+      + "<button class='we-btn green' id='btnEndReplay' type='button'>重开一局（换条爽剧路线）</button>"
+      + "<button class='we-btn ghost' id='btnEndToMe' type='button'>查看全部结局与徽章</button>";
+    $("fakeInputText").textContent = "第一幕已完结 · 更多剧情即将上线";
     $("btnEndReplay").addEventListener("click", function () { restartGame(state.playerName); });
     $("btnEndToMe").addEventListener("click", function () { closeChat(); switchTab("me"); });
+    scrollFeedBottom(true);
   }
 
-  function handleChoice(node, choice) {
-    var bucket = ensureChatBucket(node.chatId);
-    var pills = applyEffects(choice.effects);
+  function renderBottomArea(chatId) {
+    var drawer = $("replyDrawer");
+    drawer.innerHTML = "";
 
-    // 1. 先把自己发出的消息气泡上屏
-    var outMsg = { type: "out", text: choice.replyText || choice.label, pills: pills };
-    bucket.messages.push(outMsg);
-    bucket.lastText = "我：" + outMsg.text;
-    bucket.updatedAt = Date.now();
-    $("chatFeed").appendChild(renderBubble(outMsg));
-
-    // 2. 如果当前聊天框有即时回应气泡（reaction），紧接着上屏
-    if (choice.reactions && choice.reactions.length) {
-      choice.reactions.forEach(function (r) {
-        var rMsg = r.system
-          ? { type: "sys", text: r.system }
-          : {
-              type: "in",
-              sender: r.sender || window.GAME_DATA.chats[node.chatId].name,
-              avatar: r.avatar || window.GAME_DATA.chats[node.chatId].avatar,
-              avatarColor: r.avatarColor || window.GAME_DATA.chats[node.chatId].avatarColor,
-              text: r.text
-            };
-        bucket.messages.push(rMsg);
-        if (!r.system) bucket.lastText = r.text;
-        $("chatFeed").appendChild(renderBubble(rMsg));
-      });
-    }
-
-    // 3. 结算结局或推进到下一个节点（可能是同一个人，也可能是另一个人的聊天框！）
-    if (choice.next === "EVAL_ACT1_END") {
-      var endId = resolveEndingId();
-      state.ended = true;
-      state.endingId = endId;
-      state.endingChatId = node.chatId;
-      meta.runs = (meta.runs || 0) + 1;
-      saveMeta();
-      updateChatKPI();
-      updateBadges();
-      persistSave();
-      renderEndingCardInChat(endId);
-      scrollFeedBottom();
+    if (state.ended && state.endingChatId === chatId) {
+      renderEndingCardInChat(state.endingId);
       return;
     }
 
-    state.currentNode = choice.next;
-    var nextNode = window.GAME_DATA.nodes[choice.next];
-    if (!nextNode) return;
-
-    var sameChat = (nextNode.chatId === node.chatId);
-    deliverNodeMessages(choice.next, sameChat);
-    updateChatKPI();
-    updateBadges();
-    persistSave();
-
-    if (sameChat) {
-      renderStoryChatFeed(node.chatId);
-    } else {
-      // 不同聊天框：当前界面下方给出醒目按钮 + 顶部已弹出企业微信新消息横幅
-      var nextCh = window.GAME_DATA.chats[nextNode.chatId];
-      $("chatActionDock").innerHTML = ""
-        + "<button class='next-chat-btn' id='btnJumpNext' type='button'>去回复【" + esc(nextCh.name) + "】发来的新消息 →</button>";
-      $("btnJumpNext").addEventListener("click", function () {
-        openStoryChat(nextNode.chatId);
+    var activeNode = !state.ended ? window.GAME_DATA.nodes[state.currentNode] : null;
+    if (activeNode && activeNode.chatId === chatId) {
+      $("fakeInputText").textContent = "选择一条消息发送...";
+      var list = (activeNode.choices || []).filter(function (c) { return checkCond(c.condition); });
+      list.forEach(function (choice) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "reply-card";
+        btn.innerHTML = "<span class='reply-text'>" + fmt(choice.label) + "</span>";
+        btn.addEventListener("click", function () { handleChoice(activeNode, choice); });
+        drawer.appendChild(btn);
       });
-      scrollFeedBottom();
+    } else if (activeNode) {
+      var nextCh = window.GAME_DATA.chats[activeNode.chatId];
+      $("fakeInputText").textContent = "暂无待回复消息";
+      drawer.innerHTML = "<button class='next-chat-bar' id='btnGoNextChat' type='button'>收到「" + esc(nextCh.name) + "」新消息，点击查看</button>";
+      $("btnGoNextChat").addEventListener("click", function () { openStoryChat(activeNode.chatId); });
+    } else {
+      $("fakeInputText").textContent = "第一幕已完结";
+      drawer.innerHTML = "<button class='we-btn green' id='btnReplayDock' type='button'>开启新周目</button>";
+      $("btnReplayDock").addEventListener("click", function () { restartGame(state.playerName); });
+    }
+    scrollFeedBottom(true);
+  }
+
+  function handleChoice(node, choice) {
+    if (isAnimatingQueue) return;
+    var ch = window.GAME_DATA.chats[node.chatId];
+    var bucket = ensureChatBucket(node.chatId);
+    applyEffects(choice.effects);
+
+    // 1. 自己发送的微信绿气泡立刻丝滑上屏（零游戏标签）
+    var outMsg = { type: "out", text: choice.replyText || choice.label };
+    bucket.messages.push(outMsg);
+    bucket.lastText = "我：" + outMsg.text;
+    bucket.updatedAt = Date.now();
+    $("chatFeed").appendChild(renderSingleBubble(outMsg, ch.isGroup));
+    $("replyDrawer").innerHTML = "";
+    persistSave();
+    scrollFeedBottom(true);
+
+    // 2. 整理当前聊天框的即时回应队列
+    var reactBatch = (choice.reactions || []).map(function (r) {
+      if (r.system) return { type: "sys", text: r.system };
+      return {
+        type: "in",
+        sender: r.sender || ch.name,
+        avatar: r.avatar || ch.shortAvatar || ch.avatar,
+        avatarColor: r.avatarColor || ch.avatarColor,
+        text: r.text
+      };
+    });
+
+    function afterReactions() {
+      if (reactBatch.length) {
+        var lastR = reactBatch.filter(function (x) { return x.type === "in"; }).slice(-1)[0];
+        if (lastR) bucket.lastText = ch.isGroup ? (lastR.sender + "：" + lastR.text) : lastR.text;
+      }
+
+      if (choice.next === "EVAL_ACT1_END") {
+        var endId = resolveEndingId();
+        state.ended = true;
+        state.endingId = endId;
+        state.endingChatId = node.chatId;
+        meta.runs = (meta.runs || 0) + 1;
+        saveMeta();
+        updateBadges();
+        persistSave();
+        renderEndingCardInChat(endId);
+        return;
+      }
+
+      state.currentNode = choice.next;
+      var nextNode = window.GAME_DATA.nodes[choice.next];
+      if (!nextNode) return;
+
+      var sameChat = (nextNode.chatId === node.chatId);
+      enqueueNodeMessages(choice.next, sameChat);
+      updateBadges();
+      persistSave();
+
+      if (!sameChat) {
+        renderBottomArea(node.chatId);
+      }
+    }
+
+    if (reactBatch.length) {
+      playIncomingBatch(node.chatId, reactBatch, afterReactions);
+    } else {
+      afterReactions();
     }
   }
 
-  // 事件绑定
+  // 右上角 ··· 悄悄看一眼私密资产/进度抽屉（不影响聊天真实感）
+  function openInfoSheet() {
+    if (!state) return;
+    $("infoSheetBody").innerHTML = ""
+      + "<div class='we-card' style='margin-bottom:10px;'>"
+      + "  <div class='we-card-title'><span>当前私密档案</span><span style='font-size:12px;color:#888;font-weight:400;'>Day " + state.day + " / 5</span></div>"
+      + "  <div class='stat-grid'>"
+      + "    <div class='stat-box'><div class='stat-box-label'>可用资金</div><div class='stat-box-val' style='color:#07c160;'>" + state.money.toFixed(1) + "亿</div></div>"
+      + "    <div class='stat-box'><div class='stat-box-label'>行内声望</div><div class='stat-box-val'>" + Math.round(state.rep) + "</div></div>"
+      + "    <div class='stat-box'><div class='stat-box-label'>沈知行默契</div><div class='stat-box-val'>" + Math.round(state.shen) + "</div></div>"
+      + "    <div class='stat-box'><div class='stat-box-label'>陆沉舟默契</div><div class='stat-box-val'>" + Math.round(state.lu) + "</div></div>"
+      + "  </div>"
+      + "</div>"
+      + "<button class='we-btn ghost' id='btnCloseInfoSheet' type='button' style='margin-top:0;background:#fff;'>收起</button>";
+    $("infoSheet").classList.add("open");
+    $("btnCloseInfoSheet").addEventListener("click", function () { $("infoSheet").classList.remove("open"); });
+  }
+
+  // iOS 左侧边缘右滑跟手返回手势
+  (function bindSwipeBack() {
+    var chatEl = $("chatScreen");
+    var mainEl = $("mainScreen");
+    var startX = 0, startY = 0, dragging = false, dx = 0;
+
+    chatEl.addEventListener("touchstart", function (e) {
+      if (!chatEl.classList.contains("open") || e.touches.length !== 1) return;
+      var t = e.touches[0];
+      if (t.clientX <= 34) {
+        startX = t.clientX;
+        startY = t.clientY;
+        dx = 0;
+        dragging = true;
+        chatEl.classList.add("dragging");
+        mainEl.style.transition = "none";
+      }
+    }, { passive: true });
+
+    chatEl.addEventListener("touchmove", function (e) {
+      if (!dragging) return;
+      var t = e.touches[0];
+      var moveX = t.clientX - startX;
+      var moveY = Math.abs(t.clientY - startY);
+      if (moveY > 40 && moveX < 25) {
+        dragging = false;
+        chatEl.classList.remove("dragging");
+        chatEl.style.transform = "";
+        mainEl.style.transition = "";
+        mainEl.style.transform = "";
+        return;
+      }
+      if (moveX > 0) {
+        dx = moveX;
+        var w = chatEl.offsetWidth || 375;
+        var pct = Math.min(1, dx / w);
+        chatEl.style.transform = "translate3d(" + dx + "px, 0, 0)";
+        mainEl.style.transform = "translate3d(" + (-26 * (1 - pct)) + "%, 0, 0)";
+      }
+    }, { passive: true });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      chatEl.classList.remove("dragging");
+      chatEl.style.transform = "";
+      mainEl.style.transition = "";
+      mainEl.style.transform = "";
+      if (dx > 85) {
+        closeChat();
+      }
+    }
+    chatEl.addEventListener("touchend", endDrag, { passive: true });
+    chatEl.addEventListener("touchcancel", endDrag, { passive: true });
+  })();
+
+  // 点击聊天空白处：如果正在播放“对方正在输入”，立即跳过等待显示全套消息
+  $("chatFeed").addEventListener("click", function () {
+    if (isAnimatingQueue && finishQueueNow) finishQueueNow();
+  });
+
   $("btnBackInbox").addEventListener("click", closeChat);
-  $("btnChatMore").addEventListener("click", closeChat);
+  $("btnChatInfo").addEventListener("click", openInfoSheet);
+  $("infoSheet").addEventListener("click", function (e) {
+    if (e.target === $("infoSheet")) $("infoSheet").classList.remove("open");
+  });
   $("btnQuickJump").addEventListener("click", function () {
     var cid = getActiveNodeChatId();
     if (cid) openStoryChat(cid);
@@ -2637,9 +2850,7 @@ html, body {
   var tabBtns = $("bottomTabs").querySelectorAll(".tab-btn");
   for (var i = 0; i < tabBtns.length; i++) {
     (function (b) {
-      b.addEventListener("click", function () {
-        switchTab(b.getAttribute("data-tab"));
-      });
+      b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
     })(tabBtns[i]);
   }
 
