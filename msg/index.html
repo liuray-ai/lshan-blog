@@ -1035,6 +1035,132 @@ html, body {
   background: #f2f7ff;
 }
 
+/* 进度表与剧情总结归档 */
+.progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 7px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  background: #eceef2;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #07c160;
+  border-radius: 99px;
+  transition: width 0.35s var(--ios-ease);
+}
+
+.stage-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #f8f9fb;
+  margin-bottom: 7px;
+}
+
+.stage-row:last-child {
+  margin-bottom: 0;
+}
+
+.stage-row.done {
+  background: #f1fbf5;
+}
+
+.stage-row.doing {
+  background: #eef5ff;
+}
+
+.stage-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-top: 1px;
+  background: #e2e5ea;
+  color: #777;
+}
+
+.stage-row.done .stage-dot {
+  background: #07c160;
+  color: #fff;
+}
+
+.stage-row.doing .stage-dot {
+  background: #2f7cf6;
+  color: #fff;
+}
+
+.stage-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stage-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #181818;
+}
+
+.stage-status {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #eceef2;
+  color: #777;
+  flex-shrink: 0;
+}
+
+.stage-row.done .stage-status {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.stage-row.doing .stage-status {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.stage-desc {
+  font-size: 12px;
+  color: #666;
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+.summary-box {
+  background: #f7f8fa;
+  border-radius: 8px;
+  padding: 10px 11px;
+  font-size: 12.5px;
+  color: #444;
+  line-height: 1.7;
+}
+
 .ending-box {
   background: #ffffff;
   border-radius: 10px;
@@ -2134,8 +2260,22 @@ html, body {
   var SAVE_KEY = "wecom_heir_permanent_save";
   var BACKUP_KEY = "wecom_heir_permanent_backup";
   var META_KEY = "wecom_heir_permanent_meta";
-  var LEGACY_SAVE_KEYS = ["wecom_rm_heir_save_v6", "wecom_rm_heir_save_v5", "wecom_rm_heir_save_v4", "wecom_rm_heir_save_v3"];
-  var LEGACY_META_KEYS = ["wecom_rm_heir_meta_v6", "wecom_rm_heir_meta_v5", "wecom_rm_heir_meta_v4", "wecom_rm_heir_meta_v3"];
+
+  // 把旧版失效的头像色块名（av-*）自动修正为新版色块（p-*），彻底杜绝空白头像
+  function normalizeAvatarColor(cls) {
+    var map = {
+      "av-rose": "p-rose",
+      "av-slate": "p-slate",
+      "av-blue": "p-blue",
+      "av-teal": "p-teal",
+      "av-amber": "p-amber",
+      "av-purple": "p-indigo"
+    };
+    if (!cls) return "p-slate";
+    if (map[cls]) return map[cls];
+    if (cls.indexOf("p-") === 0) return cls;
+    return "p-slate";
+  }
 
   var memStore = {};
   function safeGet(k) {
@@ -2204,15 +2344,50 @@ html, body {
     var merged = Object.assign(base, s);
     if (!merged.flags || typeof merged.flags !== "object") merged.flags = {};
     if (!merged.chats || typeof merged.chats !== "object") merged.chats = {};
-    // 跨版本兼容保护：如果未来更新改了节点编号，自动兜底到有效节点，不清空已有聊天与资产
+
+    // 修复所有已存聊天里的旧版空白头像色块与“季季享”残留文字
+    Object.keys(merged.chats).forEach(function (cid) {
+      var b = merged.chats[cid];
+      if (!b) return;
+      if (!Array.isArray(b.messages)) b.messages = [];
+      if (!Array.isArray(b.pendingIn)) b.pendingIn = [];
+      var cleanItem = function (m) {
+        if (!m) return;
+        if (m.avatarColor) m.avatarColor = normalizeAvatarColor(m.avatarColor);
+        if (m.avatar === "薇") m.avatar = "薇薇";
+        if (typeof m.text === "string" && m.text.indexOf("季季享") !== -1) {
+          m.text = m.text.replace(/季季享/g, "三个月定期理财");
+        }
+      };
+      b.messages.forEach(cleanItem);
+      b.pendingIn.forEach(cleanItem);
+      if (typeof b.lastText === "string" && b.lastText.indexOf("季季享") !== -1) {
+        b.lastText = b.lastText.replace(/季季享/g, "三个月定期理财");
+      }
+    });
+
+    // 跨版本防卡死保护：若旧存档的当前关卡编号已在新版中调整，自动对齐到同天数对应关卡并标记补发消息
+    merged._needsRedeliver = false;
     if (window.GAME_DATA && window.GAME_DATA.nodes) {
       if (!merged.ended && !window.GAME_DATA.nodes[merged.currentNode]) {
         var keys = Object.keys(window.GAME_DATA.nodes);
         var byDay = keys.filter(function (k) { return window.GAME_DATA.nodes[k].day === merged.day; });
         merged.currentNode = byDay[0] || keys[0];
+        merged._needsRedeliver = true;
       }
       if (merged.pendingAfterReactions && merged.pendingAfterReactions.next !== "EVAL_ACT1_END" && !window.GAME_DATA.nodes[merged.pendingAfterReactions.next]) {
         merged.pendingAfterReactions = null;
+        merged._needsRedeliver = true;
+      }
+      // 如果当前关卡对应的聊天框既没消息也没待发消息且不是空返回节点，也强制补发一次防软锁
+      if (!merged.ended && !merged.pendingAfterReactions) {
+        var cn = window.GAME_DATA.nodes[merged.currentNode];
+        if (cn && cn.messages && cn.messages.length) {
+          var cb = merged.chats[cn.chatId];
+          if (!cb || (!cb.messages.length && !cb.pendingIn.length)) {
+            merged._needsRedeliver = true;
+          }
+        }
       }
     }
     return merged;
@@ -2221,12 +2396,6 @@ html, body {
   function loadMeta() {
     try {
       var raw = safeGet(META_KEY);
-      if (!raw) {
-        for (var i = 0; i < LEGACY_META_KEYS.length; i++) {
-          raw = safeGet(LEGACY_META_KEYS[i]);
-          if (raw) { safeSet(META_KEY, raw); break; }
-        }
-      }
       return raw ? Object.assign(defaultMeta(), JSON.parse(raw)) : defaultMeta();
     } catch (e) { return defaultMeta(); }
   }
@@ -2234,12 +2403,6 @@ html, body {
   function loadSave() {
     try {
       var raw = safeGet(SAVE_KEY) || safeGet(BACKUP_KEY);
-      if (!raw) {
-        for (var i = 0; i < LEGACY_SAVE_KEYS.length; i++) {
-          raw = safeGet(LEGACY_SAVE_KEYS[i]);
-          if (raw) { safeSet(SAVE_KEY, raw); break; }
-        }
-      }
       return raw ? sanitizeLoadedState(JSON.parse(raw)) : null;
     } catch (e) { return null; }
   }
@@ -2520,7 +2683,10 @@ html, body {
       grp.updatedAt = Date.now() - 5000;
       grp.unread = 0;
 
-      // 首条开局消息：张海涛先发了第 1 句，红点 1；你点进去后，他才继续发第 2、3 句！
+      deliverNodeWithLiveHook(state.currentNode, true);
+      persistSave();
+    } else if (state._needsRedeliver) {
+      state._needsRedeliver = false;
       deliverNodeWithLiveHook(state.currentNode, true);
       persistSave();
     }
@@ -2600,6 +2766,11 @@ html, body {
       var b = state.chats[cid];
       return b && ((b.messages && b.messages.length) || (b.pendingIn && b.pendingIn.length));
     });
+    // 防软锁：确保当前激活的剧情聊天框永远出现在列表里
+    if (activeChatId && storyChatIds.indexOf(activeChatId) === -1 && window.GAME_DATA.chats[activeChatId]) {
+      ensureChatBucket(activeChatId);
+      storyChatIds.unshift(activeChatId);
+    }
     storyChatIds.sort(function (a, b) {
       if (a === activeChatId) return -1;
       if (b === activeChatId) return 1;
@@ -2786,13 +2957,108 @@ html, body {
       + "</div>";
   }
 
+  function buildProgressTableHtml() {
+    var d = state ? (state.day || 1) : 1;
+    var ended = Boolean(state && state.ended);
+    var flags = (state && state.flags) || {};
+
+    var stages = [
+      {
+        day: 1,
+        title: "第一关（周一）· 偏心抢业绩",
+        done: ended || d > 1,
+        doing: !ended && d === 1,
+        doneSummary: flags.self_aum_bomb
+          ? "已低调拿下：借匿名机构走工号冲上全行第一，反杀张海涛与林薇薇。"
+          : "已完成第一天职场开局与沈律师对接。",
+        todoSummary: "组长偏心抢你王阿姨大单，借沈律师暗中破局。"
+      },
+      {
+        day: 2,
+        title: "第二关（周二）· 偷改台账甩锅",
+        done: ended || d > 2 || Boolean(flags.zhang_down),
+        doing: !ended && d === 2 && !flags.zhang_down,
+        doneSummary: "已低调拿下：小周送来改表日志 + 沈律师匿名举报回扣，张海涛被总行移出群聊。",
+        todoSummary: "林薇薇偷改表格恶人先告状，切窗取证暗箭借刀。"
+      },
+      {
+        day: 3,
+        title: "第三关（周三）· 副总监表舅压人",
+        done: ended || d > 3,
+        doing: !ended && d === 3,
+        doneSummary: "已低调拿下：暗中请五个亿存款大户问候行长，周副总监当众撤令认怂撒红包。",
+        todoSummary: "林薇薇搬出副总监表舅强推加班、禁点奶茶，暗中借大户施压。"
+      },
+      {
+        day: 4,
+        title: "第四关（周四）· 前男友炫富踩低",
+        done: ended || d > 4 || Boolean(flags.ex_humiliated),
+        doing: !ended && d === 4 && !flags.ex_humiliated,
+        doneSummary: "已低调拿下：切去沈律师处匿名冻结/截胡盛华建材，切回装无辜看陈浩订婚宴翻车。",
+        todoSummary: "前男友陈浩发请柬羞辱你，切窗看情报再切回来反杀。"
+      },
+      {
+        day: 5,
+        title: "第五关（周五）· 评优暗箱与晋升",
+        done: ended,
+        doing: !ended && d === 5,
+        doneSummary: "已低调拿下：陆沉舟以头号私行大户站台，总行破格提拔你为团队长，林薇薇气到退群；二叔林志远初露锋芒。",
+        todoSummary: "林薇薇联合人事卡你晋升，联手陆沉舟明面翻盘，迎接二叔试探。"
+      }
+    ];
+
+    var doneCount = stages.filter(function (s) { return s.done; }).length;
+    var pct = Math.round((doneCount / stages.length) * 100);
+
+    var rowsHtml = stages.map(function (st, idx) {
+      var cls = st.done ? "done" : (st.doing ? "doing" : "");
+      var badge = st.done ? "已完成" : (st.doing ? "进行中" : "未开启");
+      var dot = st.done ? "✓" : String(idx + 1);
+      var desc = st.done ? st.doneSummary : st.todoSummary;
+      return ""
+        + "<div class='stage-row " + cls + "'>"
+        + "  <div class='stage-dot'>" + dot + "</div>"
+        + "  <div class='stage-body'>"
+        + "    <div class='stage-title-row'><span class='stage-name'>" + esc(st.title) + "</span><span class='stage-status'>" + badge + "</span></div>"
+        + "    <div class='stage-desc'>" + esc(desc) + "</div>"
+        + "  </div>"
+        + "</div>";
+    }).join("");
+
+    // 剧情总结归档（动态汇总当前身份、资金与已收拾人物）
+    var defeated = [];
+    if (flags.zhang_down) defeated.push("张海涛（停职移出群聊）");
+    if (d > 3 || ended) defeated.push("周副总监（当众撤令认怂）");
+    if (flags.ex_humiliated) defeated.push("前男友陈浩（订婚宴翻车）");
+    if (flags.weiwei_quit) defeated.push("林薇薇（破防退群辞职）");
+    var roleText = flags.weiwei_quit ? "新晋远程营销团队长" : "普通远程客户经理";
+    var summaryHtml = ""
+      + "<div class='summary-box'>"
+      + "  <div><strong>当前明面身份：</strong>" + roleText + "（第 " + d + " 天 / 共 5 天）</div>"
+      + "  <div><strong>暗面可用资金：</strong>" + (state ? state.money.toFixed(1) : "100.0") + " 亿元 ｜ 低调隐蔽度 " + (state ? Math.round(state.stealth) : 95) + "</div>"
+      + "  <div><strong>已解决的对头：</strong>" + (defeated.length ? defeated.join("、") : "暂无（正在第一关蓄力中）") + "</div>"
+      + "  <div><strong>当前归档状态：</strong>" + (ended ? "第一阶段已完结，进度已就绪，后续更新第二阶段可直接续玩。" : "进行中，点击下方保存按钮随时固定当前进度。") + "</div>"
+      + "</div>";
+
+    return ""
+      + "<div class='we-card'>"
+      + "  <div class='we-card-title'><span>第一阶段闯关进度表</span><span style='font-size:12px;color:#07c160;font-weight:600;'>" + doneCount + " / 5 关（" + pct + "%）</span></div>"
+      + "  <div class='progress-track'><div class='progress-fill' style='width:" + pct + "%;'></div></div>"
+      +    rowsHtml
+      + "</div>"
+      + "<div class='we-card'>"
+      + "  <div class='we-card-title'><span>当前剧情总结归档</span></div>"
+      +    summaryHtml
+      + "</div>";
+  }
+
   function renderMeTab() {
     var endings = window.GAME_DATA.endings;
     var endHtml = Object.keys(endings).map(function (id) {
       var e = endings[id];
       var ok = Boolean(meta.endings[id]);
       return "<div class='archive-item " + (ok ? "unlocked" : "") + "'>"
-        + "<div style='font-size:14px;font-weight:500;'>" + (ok ? "✓ " + esc(e.title) : "未解锁第一幕结局") + "</div>"
+        + "<div style='font-size:14px;font-weight:500;'>" + (ok ? "✓ " + esc(e.title) : "未解锁第一阶段结局") + "</div>"
         + "<div style='font-size:12px;color:#888;margin-top:2px;'>" + esc(ok ? e.summary : e.hint) + "</div>"
         + "</div>";
     }).join("");
@@ -2806,8 +3072,10 @@ html, body {
       + "    <button class='we-btn green' id='btnManualSaveMe' type='button'>保存当前进度（后续更新不丢失）</button>"
       + "    <div id='saveTimeHint' style='font-size:12px;color:#888;text-align:center;margin:6px 0 10px;'>最近保存：" + esc(savedLabel) + "</div>"
       + "    <button class='we-btn' id='btnJumpActive' type='button'>回到当前未读聊天</button>"
+      + "    <button class='we-btn ghost' id='btnRecoverStuck' type='button'>画面卡住了？点我立刻恢复当前对话</button>"
       + "    <button class='we-btn ghost' id='btnRestartFromMe' type='button'>重开一局（体验其他分支）</button>"
       + "  </div>"
+      +    buildProgressTableHtml()
       + "  <div class='we-card'>"
       + "    <div class='we-card-title'><span>跨设备 / 防清缓存存档码</span></div>"
       + "    <p style='font-size:12.5px;color:#888;margin:0 0 10px;'>游戏平时会自动保存，点下面还能生成一串永久存档码，换手机或清缓存也能原样恢复。</p>"
@@ -2825,6 +3093,19 @@ html, body {
     $("btnManualSaveMe").addEventListener("click", function () {
       manualSaveProgress();
       $("saveTimeHint").textContent = "最近保存：" + formatSaveTime(state.savedAt);
+    });
+    $("btnRecoverStuck").addEventListener("click", function () {
+      stopTypingLoop();
+      if (!state) initGameIfNeeded();
+      state = sanitizeLoadedState(state);
+      if (state._needsRedeliver) {
+        state._needsRedeliver = false;
+        deliverNodeWithLiveHook(state.currentNode, true);
+      }
+      persistSave();
+      var cid = getActiveNodeChatId() || (state && state.endingChatId) || "chat_boss";
+      showToast("已恢复当前对话");
+      openStoryChat(cid);
     });
     $("btnExportCode").addEventListener("click", function () {
       var code = encodeSaveCode();
@@ -2933,7 +3214,7 @@ html, body {
     row.className = "chat-row" + animCls;
     var nameHtml = isGroup ? ("<div class='chat-sender-name'>" + fmt(m.sender) + "</div>") : "";
     row.innerHTML = ""
-      + avatarBoxHtml("chat-avatar " + (m.avatarColor || "p-slate"), m.avatar || "讯", m.avatarKey, m.sender)
+      + avatarBoxHtml("chat-avatar " + normalizeAvatarColor(m.avatarColor), m.avatar || "讯")
       + "<div class='chat-col'>" + nameHtml + "<div class='chat-bubble'><p>" + fmt(m.text) + "</p></div></div>";
     return row;
   }
@@ -3005,7 +3286,7 @@ html, body {
       return;
     }
 
-    lockReplyUI("对方正在输入中...");
+    lockReplyUI("阅读中...");
 
     function showTypingAndDeliverNext(pauseBeforeTypingMs) {
       if (openChatKind !== "story" || openChatId !== chatId) {
@@ -3049,6 +3330,7 @@ html, body {
       var calmReadMs = pauseBeforeTypingMs;
       var nextLines = estimateTextLines(peek.text);
       var typingMs = getLineDurationMs(nextLines);
+      $("fakeInputText").textContent = "稍候，对方即将回复...";
 
       activeTypingTimer = setTimeout(function () {
         if (openChatKind !== "story" || openChatId !== chatId) {
@@ -3064,7 +3346,7 @@ html, body {
         typingRow.className = "chat-row typing-row animate-in";
         var nameHtml = ch.isGroup ? ("<div class='chat-sender-name'>" + fmt(peek.sender) + "</div>") : "";
         typingRow.innerHTML = ""
-          + avatarBoxHtml("chat-avatar " + (peek.avatarColor || ch.avatarColor || "p-slate"), peek.avatar || ch.shortAvatar)
+          + avatarBoxHtml("chat-avatar " + normalizeAvatarColor(peek.avatarColor || ch.avatarColor), peek.avatar || ch.shortAvatar)
           + "<div class='chat-col'>" + nameHtml + "<div class='chat-bubble typing-bubble'><span class='typing-dot'></span><span class='typing-dot'></span><span class='typing-dot'></span></div></div>";
         feed.appendChild(typingRow);
         scrollFeedBottom(true);
@@ -3096,6 +3378,7 @@ html, body {
             showTypingAndDeliverNext(readPauseMs);
           } else {
             // 最后一条发完：按真实行数留足阅读停顿，再弹出回复框（或另一人的新消息）
+            $("fakeInputText").textContent = "阅读中...";
             activeTypingTimer = setTimeout(function () {
               stopTypingLoop();
               finishPendingTransitionsIfAny(chatId);
@@ -3195,7 +3478,7 @@ html, body {
 
     if (bucket.pendingIn && bucket.pendingIn.length) {
       // 有后续活人消息还没发完：严格锁定回复区，按屏幕上已显示那句的真实行数留足阅读时间后再发下一句！
-      lockReplyUI("对方正在输入中...");
+      lockReplyUI("阅读中...");
       drainPendingInChat(chatId, { immediateFirst: false });
     } else {
       finishPendingTransitionsIfAny(chatId);
@@ -3282,7 +3565,7 @@ html, body {
     if (isTypingLocked) return;
     var bucket = ensureChatBucket(chatId);
     if (bucket.pendingIn && bucket.pendingIn.length) {
-      lockReplyUI("对方正在输入中...");
+      lockReplyUI("阅读中...");
       return;
     }
 
@@ -3480,6 +3763,20 @@ html, body {
       });
     })(filterItems[j]);
   }
+
+  // 苹果手机微信切后台/锁屏回来后，若聊天框内有挂起的待发消息，自动恢复播放，绝不卡死
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && openChatKind === "story" && openChatId && state) {
+      var b = state.chats && state.chats[openChatId];
+      if (b && b.pendingIn && b.pendingIn.length && !activeTypingTimer) {
+        drainPendingInChat(openChatId, { immediateFirst: false });
+      } else if ((!b || !b.pendingIn || !b.pendingIn.length) && isTypingLocked && !activeTypingTimer) {
+        stopTypingLoop();
+        finishPendingTransitionsIfAny(openChatId);
+        renderBottomArea(openChatId);
+      }
+    }
+  });
 
   initGameIfNeeded();
   updateBadges();
