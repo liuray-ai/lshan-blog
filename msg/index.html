@@ -63,20 +63,45 @@ html, body {
   box-shadow: 0 0 32px rgba(0, 0, 0, 0.08);
 }
 
-/* ============ 主页面（带 iOS 视差推拉） ============ */
+/* ============ 主页面（支持 iOS 视差推拉 + 桌面双向图标缩放） ============ */
 .main-screen {
   position: absolute;
   inset: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   background: var(--white);
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.34s var(--ios-ease);
-  will-change: transform;
+  border-radius: 0;
+  overflow: hidden;
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: var(--wecom-origin-x, 18%) var(--wecom-origin-y, 44%);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.09s ease-out 0s,
+    visibility 0s linear 0s;
+  will-change: transform, opacity;
 }
 
 .main-screen.pushed {
   transform: translate3d(-26%, 0, 0);
+  transition: transform 0.34s var(--ios-ease);
+}
+
+.main-screen.wecom-minimized {
+  transform: scale(0.14) translateZ(0);
+  border-radius: 54px;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.11s ease-in 0.25s,
+    visibility 0s linear 0.36s;
 }
 
 .main-scrim {
@@ -1256,6 +1281,35 @@ html, body {
 
 .ios-sms-screen.open {
   transform: translate3d(0, 0, 0);
+}
+
+.ios-sms-screen.zoom-from-icon {
+  opacity: 0;
+  border-radius: 54px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transform: scale(0.14) translateZ(0);
+  transform-origin: var(--app-origin-x, 50%) var(--app-origin-y, 50%);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.11s ease-in 0.25s,
+    visibility 0s linear 0.36s;
+}
+
+.ios-sms-screen.zoom-from-icon.open {
+  opacity: 1;
+  border-radius: 0;
+  pointer-events: auto;
+  visibility: visible;
+  transform: scale(1) translateZ(0);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.09s ease-out 0s,
+    visibility 0s linear 0s;
 }
 
 .ios-sms-header {
@@ -4890,12 +4944,12 @@ html, body {
 }
 
 /* ==========================================================================
-   二、1:1 仿真苹果手机桌面 (#iosHomeScreen, z-index: 96)
+   二、1:1 仿真苹果手机桌面 (#iosHomeScreen, z-index: 5 位于所有 App 底层)
    ========================================================================== */
 .ios-home-screen {
   position: absolute;
   inset: 0;
-  z-index: 96;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -4905,17 +4959,39 @@ html, body {
     radial-gradient(circle at 26% 78%, rgba(212, 226, 248, 0.75) 0%, rgba(212, 226, 248, 0) 55%),
     radial-gradient(circle at 84% 86%, rgba(235, 223, 244, 0.56) 0%, rgba(235, 223, 244, 0) 50%),
     linear-gradient(168deg, #e7f0fb 0%, #f1f5fb 42%, #dde8f7 76%, #e8eef7 100%);
-  opacity: 0;
-  transform: scale(1.06);
+  opacity: 0.72;
+  transform: scale(0.92) translateZ(0);
+  transform-origin: 50% 50%;
   pointer-events: none;
-  transition: opacity 0.34s var(--ios-ease), transform 0.38s var(--ios-ease);
+  visibility: hidden;
+  transition:
+    opacity 0.28s ease,
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.36s;
   will-change: opacity, transform;
 }
 
 .ios-home-screen.open {
   opacity: 1;
-  transform: scale(1);
+  transform: scale(1) translateZ(0);
   pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 0.24s ease,
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.ios-home-screen.open.app-launched {
+  opacity: 0.72;
+  transform: scale(0.92) translateZ(0);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  visibility: visible;
+  transition:
+    opacity 0.26s ease,
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
 }
 
 /* 顶部 iOS 状态栏 */
@@ -5089,18 +5165,27 @@ html, body {
 .ios-squircle {
   width: 56px;
   height: 56px;
-  border-radius: 14px;
+  border-radius: 13.5px;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: #ffffff;
   color: #ffffff;
   font-size: 22px;
   font-weight: 700;
   box-shadow:
-    0 6px 16px rgba(18, 38, 72, 0.15),
-    0 1px 2px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    0 6px 16px rgba(18, 38, 72, 0.16),
+    0 1px 2px rgba(15, 23, 42, 0.10);
+}
+
+.ios-squircle-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 13.5px;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
 }
 
 .ios-squircle svg {
@@ -5193,7 +5278,7 @@ html, body {
 }
 
 /* ==========================================================================
-   三、独立桌面 App 通用壳层 (.ios-app-screen, z-index: 100)
+   三、独立桌面 App 通用壳层 (.ios-app-screen, z-index: 100) — iOS 图标级对称缩放
    ========================================================================== */
 .ios-app-screen {
   position: absolute;
@@ -5202,14 +5287,33 @@ html, body {
   background: #f5f6f8;
   display: flex;
   flex-direction: column;
-  transform: translate3d(0, 100%, 0);
-  transition: transform 0.34s var(--ios-ease);
-  will-change: transform;
-  box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.12);
+  opacity: 0;
+  border-radius: 54px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transform: scale(0.14) translateZ(0);
+  transform-origin: var(--app-origin-x, 50%) var(--app-origin-y, 46%);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.11s ease-in 0.25s,
+    visibility 0s linear 0.36s;
+  will-change: transform, opacity;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
 }
 
 .ios-app-screen.open {
-  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  border-radius: 0;
+  pointer-events: auto;
+  visibility: visible;
+  transform: scale(1) translateZ(0);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.09s ease-out 0s,
+    visibility 0s linear 0s;
 }
 
 .ios-app-header {
@@ -6327,12 +6431,12 @@ html, body {
 
 /* ---------------- 视图 ③：3D 可翻转平安银行实体工牌 (.badge-*) ---------------- */
 .badge-stage {
-  perspective: 1100px;
-  -webkit-perspective: 1100px;
+  perspective: 1400px;
+  -webkit-perspective: 1400px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 0 14px;
+  padding: 6px 0 12px;
 }
 
 /* 顶部仿真织物挂绳带（随职级变色） */
@@ -6402,21 +6506,24 @@ html, body {
   background: rgba(15, 23, 42, 0.26);
 }
 
-/* 3D 翻转工牌主体（iOS Safari 无闪烁严格配置） */
+/* 3D 翻转工牌主体（固定高度 + 硬件合成层，iOS Safari 丝滑零卡顿） */
 .badge-card-3d {
   width: 282px;
-  min-height: 416px;
+  height: 404px;
   position: relative;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateY(0deg) translateZ(0);
+  -webkit-transform: rotateY(0deg) translateZ(0);
+  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
   will-change: transform;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .badge-card-3d.flipped {
-  transform: rotateY(180deg);
-  -webkit-transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(0);
+  -webkit-transform: rotateY(180deg) translateZ(0);
 }
 
 .badge-face {
@@ -6426,16 +6533,17 @@ html, body {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
+  will-change: transform;
 }
 
 /* 正面：纯白实体卡 + 平安橙红顶带 */
 .badge-front {
-  transform: rotateY(0deg) translateZ(1px);
-  -webkit-transform: rotateY(0deg) translateZ(1px);
+  transform: rotateY(0deg) translateZ(0.5px);
+  -webkit-transform: rotateY(0deg) translateZ(0.5px);
   background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
   border: 0.5px solid rgba(15, 23, 42, 0.10);
   box-shadow:
-    0 18px 40px rgba(15, 23, 42, 0.16),
+    0 18px 40px rgba(15, 23, 42, 0.15),
     0 4px 10px rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
@@ -6568,8 +6676,8 @@ html, body {
 
 /* 背面：深炭黑金私密卡面 */
 .badge-back {
-  transform: rotateY(180deg) translateZ(1px);
-  -webkit-transform: rotateY(180deg) translateZ(1px);
+  transform: rotateY(180deg) translateZ(0.5px);
+  -webkit-transform: rotateY(180deg) translateZ(0.5px);
   background:
     radial-gradient(circle at 86% 12%, rgba(216, 178, 99, 0.24) 0%, transparent 46%),
     radial-gradient(circle at 14% 88%, rgba(234, 85, 4, 0.14) 0%, transparent 48%),
@@ -6650,6 +6758,35 @@ html, body {
   font-size: 12px;
   color: #7c8594;
   text-align: center;
+}
+
+/* 工牌正反面极简分段切换器（无引导文案，贴近原生 iOS 控件） */
+.badge-side-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.07);
+  gap: 2px;
+}
+
+.badge-side-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 18px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.badge-side-btn.active {
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
 
 /* ==========================================================================
@@ -6991,7 +7128,7 @@ html, body {
               <path d="M9 10.5c.8.8.8 2.2 0 3M12 8.5c1.6 1.6 1.6 5.4 0 7M15 6.8c2.4 2.5 2.4 7.9 0 10.4"/>
             </svg>
           </span>
-          <div class="we-input-fake" id="fakeInputText">点击上方快捷回复发送消息</div>
+          <div class="we-input-fake" id="fakeInputText">发消息...</div>
           <span class="we-bar-ico">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <circle cx="12" cy="12" r="9.5"/>
@@ -9424,69 +9561,69 @@ html, body {
     statuses: [
       {
         id: "st_call",
-        icon: "📞",
-        label: "外呼摸鱼中",
-        text: "📞 外呼摸鱼中",
+        icon: "",
+        label: "外呼中",
+        text: "外呼中",
         minRank: 0,
-        desc: "降噪耳机一戴，谁也不爱，外呼时长随缘达标"
+        desc: "常规远程外呼时段"
       },
       {
         id: "st_coffee",
-        icon: "☕",
-        label: "续命冰美式",
-        text: "☕ 续命冰美式",
+        icon: "",
+        label: "咖啡续命",
+        text: "咖啡续命",
         minRank: 0,
-        desc: "九块九咖啡券已核销，全靠冰美式硬扛早会"
+        desc: "工位常规办公中"
       },
       {
         id: "st_offwork",
-        icon: "😌",
-        label: "准备准点下班",
-        text: "😌 准备准点下班",
+        icon: "",
+        label: "准备下班",
+        text: "准备下班",
         minRank: 0,
-        desc: "17:29 关电脑收包，17:30 电梯口不见不散"
+        desc: "17:30 准点签退"
       },
       {
         id: "st_m1",
-        icon: "💼",
-        label: "12楼新组长",
-        text: "💼 12楼新组长",
+        icon: "",
+        label: "12楼组长",
+        text: "12楼组长",
         minRank: 1,
-        desc: "入主靠窗组长位，带飞全组 28 人准点喝奶茶"
+        desc: "远程营销一组团队长"
       },
       {
         id: "st_m2",
-        icon: "📊",
-        label: "18楼管三组",
-        text: "📊 18楼管三组",
+        icon: "",
+        label: "18楼主管",
+        text: "18楼主管",
         minRank: 2,
-        desc: "独立玻璃隔间办公，统筹一二三组 85 名精兵"
+        desc: "18楼独立主管间办公"
       },
       {
         id: "st_m3",
-        icon: "🏢",
-        label: "26楼看江景",
-        text: "🏢 26楼看江景",
+        icon: "",
+        label: "26楼办公",
+        text: "26楼办公",
         minRank: 3,
-        desc: "高管层全景落地窗，边看黄浦江边谈十亿大标"
+        desc: "分行零售条线高管办公区"
       },
       {
         id: "st_m4",
-        icon: "👑",
+        icon: "",
         label: "36楼准点下班",
-        text: "👑 36楼准点下班",
+        text: "36楼准点下班",
         minRank: 4,
-        desc: "总行私行部副总，掌管华东通道照样五点半走人"
+        desc: "总行核心层常规办公"
       },
       {
         id: "st_secret_rich",
-        icon: "💳",
-        label: "隐形首富（仅自己可见）",
-        text: "💳 隐形首富（仅自己可见）",
+        icon: "",
+        label: "私行黑金（仅自己可见）",
+        text: "私行黑金（仅自己可见）",
         minRank: 0,
         minMoney: 100,
         hidden: true,
-        desc: "尾号 8806 余额超百亿，坚持工位低调装穷中"
+        desc: "尾号 8806 私行账户已生效"
       }
     ],
 
@@ -10091,11 +10228,11 @@ html, body {
     iosAlerts: {
       alert_stealth_money: {
         id: "alert_stealth_money",
-        title: "私人银行风控提示",
-        body: "检测到您账户可用余额位数过多（超百亿元），在办公室打开易引起周围同事怀疑，是否开启“工位装穷防窥模式”？",
+        title: "平安私人银行隐私提示",
+        body: "检测到您账户当前可用余额较高，在办公环境浏览可能不便，是否开启“余额脱敏显示”？",
         buttons: [
-          { label: "开启装穷（显示 ¥8,432.50）", action: "enable_stealth" },
-          { label: "不装了，就爱看这么多零", primary: true, action: "keep_real" }
+          { label: "开启脱敏（显示 ¥8,432.50）", action: "enable_stealth" },
+          { label: "保持完整显示", primary: true, action: "keep_real" }
         ]
       },
       alert_heartrate: {
@@ -10918,12 +11055,12 @@ html, body {
   ];
 
   var DEFAULT_STATUSES = [
-    { id: "st_call", icon: "📞", label: "外呼摸鱼中", text: "📞 外呼摸鱼中", minRank: 0 },
-    { id: "st_coffee", icon: "☕", label: "续命冰美式", text: "☕ 续命冰美式", minRank: 0 },
-    { id: "st_m1", icon: "💼", label: "12楼新组长", text: "💼 12楼新组长", minRank: 1 },
-    { id: "st_m2", icon: "📊", label: "18楼管三组", text: "📊 18楼管三组", minRank: 2 },
-    { id: "st_m3", icon: "🏢", label: "26楼看江景", text: "🏢 26楼看江景", minRank: 3 },
-    { id: "st_m4", icon: "👑", label: "36楼准点下班", text: "👑 36楼准点下班", minRank: 4 }
+    { id: "st_call", icon: "", label: "外呼中", text: "外呼中", minRank: 0 },
+    { id: "st_coffee", icon: "", label: "咖啡续命", text: "咖啡续命", minRank: 0 },
+    { id: "st_m1", icon: "", label: "12楼组长", text: "12楼组长", minRank: 1 },
+    { id: "st_m2", icon: "", label: "18楼主管", text: "18楼主管", minRank: 2 },
+    { id: "st_m3", icon: "", label: "26楼办公", text: "26楼办公", minRank: 3 },
+    { id: "st_m4", icon: "", label: "36楼准点下班", text: "36楼准点下班", minRank: 4 }
   ];
 
   var DEFAULT_RANK_TITLES = [
@@ -12515,7 +12652,7 @@ html, body {
         + "    <div class='egg-rank-row-left'>"
         + "      <span class='egg-rank-pos'>" + (idx + 1) + "</span>"
         + "      <span class='egg-rank-name'>" + esc(row.name) + "</span>"
-        +        (row.isMe ? "<span class='egg-rank-crown hidden' id='eggRankCrown'>👑 破纪录</span>" : "")
+        +        (row.isMe ? "<span class='egg-rank-crown hidden' id='eggRankCrown'>新纪录</span>" : "")
         + "    </div>"
         + "    <span class='egg-rank-val'>" + esc(fmtRankVal(row.amount)) + "</span>"
         + "  </div>"
@@ -12593,7 +12730,7 @@ html, body {
           var crown = $("eggRankCrown");
           if (crown) crown.classList.remove("hidden");
           var stEl = $("eggRankStatus");
-          if (stEl) stEl.textContent = "🎉 突破全行纪录！已强势冲顶第 1 名！";
+          if (stEl) stEl.textContent = "已刷新全行纪录 · 当前排名第 1 位";
           var meRow = listEl.querySelector(".egg-rank-row.is-me");
           haptic(meRow || listEl, "heavy");
           return;
@@ -12646,8 +12783,8 @@ html, body {
 
     var initTick = computeTick();
     var stealthBtnText = eggs.stealthMoney
-      ? "关闭装穷防窥（恢复百亿余额）"
-      : "切换工位装穷防窥模式（¥8,432.50）";
+      ? "恢复真实余额显示"
+      : "开启余额脱敏（显示 ¥8,432.50）";
 
     bodyEl.innerHTML = ""
       + "<div class='egg-blackcard'>"
@@ -12688,14 +12825,14 @@ html, body {
         haptic(btnStealth, "light");
         btnStealth.classList.toggle("active", eggs.stealthMoney);
         btnStealth.textContent = eggs.stealthMoney
-          ? "关闭装穷防窥（恢复百亿余额）"
-          : "切换工位装穷防窥模式（¥8,432.50）";
+          ? "恢复真实余额显示"
+          : "开启余额脱敏（显示 ¥8,432.50）";
         safeCall(
           callbacks,
           "showToast",
           eggs.stealthMoney
-            ? "已开启工位防窥模式：余额显示 ¥8,432.50"
-            : "已关闭防窥模式：恢复显示真实百亿余额"
+            ? "已开启余额脱敏显示"
+            : "已恢复真实余额显示"
         );
       });
     }
@@ -13096,7 +13233,7 @@ html, body {
       entryWrap.style.cssText = "margin-top:10px;text-align:center;";
       entryWrap.innerHTML = ""
         + "<button class='we-btn ghost' type='button' style='background:#ffffff;border:1px solid #e2e8f0;color:#2f7cf6;font-size:13px;padding:10px 14px;border-radius:10px;'>"
-        + "  🍵 去工作台逛分行匿名茶水间 ›"
+        + "  进入分行匿名茶水间 ›"
         + "</button>";
       var jumpBtn = entryWrap.querySelector("button");
       if (jumpBtn) {
@@ -13158,7 +13295,7 @@ html, body {
     });
 
     if (!visible.length) {
-      return "<div style='font-size:12.5px;color:#888;padding:8px 0;'>茶水间暂时安静，推进聊天后最新分行八卦会自动刷出来～</div>";
+      return "<div style='font-size:12.5px;color:#888;padding:8px 0;'>茶水间暂时安静，稍后再来看看吧。</div>";
     }
 
     var html = "";
@@ -13206,7 +13343,7 @@ html, body {
             + " data-th-post='" + esc(pid) + "'"
             + " data-th-reply='" + esc(fmtText) + "'"
             + " type='button'" + (alreadySent ? " disabled" : "") + ">"
-            + (alreadySent ? "✓ 已回复" : ("💬 " + esc(defaultRawFmt(optLabel, state))))
+            + (alreadySent ? "已回复" : esc(defaultRawFmt(optLabel, state)))
             + "</button>";
         }
         replyBtnsHtml += "</div>";
@@ -13228,7 +13365,7 @@ html, body {
         +    commentsHtml
         + "  <div class='egg-th-actions'>"
         + "    <button class='egg-th-like-btn" + (isLiked ? " liked" : "") + "' data-th-like='" + esc(pid) + "' data-base-likes='" + baseLikes + "' type='button'>"
-        + "      👍 <span>" + likeCount + "</span>"
+        + "      <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;margin-right:3px;'><path d='M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z'/><path d='M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3'/></svg><span>" + likeCount + "</span>"
         + "    </button>"
         + "  </div>"
         +    replyBtnsHtml
@@ -13322,11 +13459,9 @@ html, body {
   }
 
   function formatStatusBadge(item) {
-    if (!item) return "📞 外呼摸鱼中";
-    if (item.text) return String(item.text);
-    var ico = item.icon || item.emoji || "";
-    var lbl = item.label || "外呼摸鱼中";
-    return ico ? (ico + " " + lbl) : lbl;
+    if (!item) return "外呼中";
+    if (item.label) return String(item.label);
+    return item.text ? String(item.text) : "外呼中";
   }
 
   function isStatusUnlocked(st, state) {
@@ -13383,7 +13518,7 @@ html, body {
         + " data-min-money='" + (typeof st.minMoney === "number" ? st.minMoney : 0) + "'"
         + " data-status-text='" + esc(badge) + "'"
         + " type='button'>"
-        + esc(badge) + (unlocked ? "" : " 🔒")
+        + esc(badge)
         + "</button>";
     }
     html += "</div>";
@@ -13462,32 +13597,32 @@ html, body {
 
     if (h >= 6 && h < 9) {
       slotKey = "early";
-      title = "☕ 早安通勤摸鱼报时";
-      desc = "{NAME}，拎上九块九冰美式演好打工人，顺便默念一遍：绝不暴露百亿家底。";
+      title = "早安 · 通勤时段";
+      desc = "{NAME}，华东分行远程零售中心考勤已开启，今日常规外呼排班正常。";
     } else if (h >= 9 && h < 12) {
       slotKey = "morning";
-      title = "📞 上午冲外呼黄金档";
-      desc = "戴上降噪耳机假装疯狂外呼，连点搜索框 3 下可随时秒切 Q4 外呼复盘报表！";
+      title = "上午 · 常规外呼时段";
+      desc = "当前处于上午重点客群回访窗口，零售远程一组排班正常进行中。";
     } else if (h >= 12 && h < 14) {
       slotKey = "noon";
-      title = "🍱 午休干饭时间到";
-      desc = "拼单 25 块轻食沙拉的同时，你黑卡里一上午活期躺赚利息又涨了几十万。";
+      title = "午休时段";
+      desc = "12:00–13:30 为分行午休时间，外呼系统已自动切换静音待机。";
     } else if (h >= 14 && h < 17) {
       slotKey = "afternoon";
-      title = "🧋 下午茶防老板突袭时段";
-      desc = "下午最容易犯困也最容易被领导盯梢，随时准备左边缘右滑切回消息列表。";
+      title = "下午 · 客户跟进时段";
+      desc = "下午理财产品认购窗口开放中，请按既定名单跟进高净值客群。";
     } else if (h >= 17 && h < 19) {
       slotKey = "evening_countdown";
-      title = "⏳ 准点下班倒计时";
-      desc = "距离 17:30 体面撤退只差临门一脚，千万别跟领导对视免得被抓去开复盘会！";
+      title = "临近下班时段";
+      desc = "距离 17:30 常规签退时间临近，今日外呼报表已自动归档。";
     } else if (h >= 19 && h < 23) {
       slotKey = "night";
-      title = "🌆 下班后的千亿松弛感";
-      desc = "白天在 12 楼演基层专员辛苦啦，晚上窝在沙发上刷茶水间八卦最解压。";
+      title = "非工作时段";
+      desc = "当前已过分行办公时间，系统仅推送重要通知与加急消息。";
     } else {
       slotKey = "late_night";
-      title = "🌙 深夜防秃摸鱼提醒";
-      desc = "都 " + pad2(h) + " 点了还在吃瓜？明天还要去工位演普通上班族，快去睡觉保发量！";
+      title = "夜间免打扰时段";
+      desc = "已进入夜间静音模式，次日 08:30 恢复常规企业通知。";
     }
 
     var customMap = getEggData().timeGreetings;
@@ -13498,7 +13633,7 @@ html, body {
     }
 
     if (isWeekend) {
-      desc += "（🎉 周末加餐彩蛋：不用打卡演穷人，活期利息照常 24 小时入账！）";
+      desc += "（周末非工作日，无需考勤打卡）";
     }
 
     return ""
@@ -13770,6 +13905,8 @@ html, body {
   var badgeFlipped = false;
   var previewBadgeRank = null;
   var archiveRestartArmed = false;
+  var appOriginCache = {};
+  var homeHideTimer = null;
 
   // 独立桌面 App 浮层 ID 注册表
   var DESKTOP_APP_IDS = [
@@ -13960,7 +14097,7 @@ html, body {
       id: "rb_d1_3000w",
       title: "全行实时业绩英雄榜 · 3000万空降第1",
       shortDesc: "第 1 天 · 匿名机构走工号单笔 3000 万定期理财空降榜首",
-      unlockHint: "推进第 1 天剧情解锁",
+      unlockHint: "该时段业绩战报尚未生成",
       checkUnlock: function (st) {
         var f = (st && st.flags) || {};
         return Boolean(f.self_aum_bomb || (st && (st.day > 1 || st.act1Completed || st.act2Started)));
@@ -13982,7 +14119,7 @@ html, body {
       id: "rb_d6_8000w",
       title: "远程营销中心业绩大屏 · 8000万登顶",
       shortDesc: "第 6 天 · 履新团队长首日，外资大单 8000 万刷爆中心大屏",
-      unlockHint: "进入第二阶段第 6 天解锁",
+      unlockHint: "该时段业绩战报尚未生成",
       checkUnlock: function (st) {
         var f = (st && st.flags) || {};
         return Boolean(f.d6_uncle_blocked || (st && (st.day > 6 || st.act2Ended)));
@@ -14004,7 +14141,7 @@ html, body {
       id: "rb_d9_15y",
       title: "华东分行年度大标英雄榜 · 15亿破纪录",
       shortDesc: "第 9 天 · 独家中标星耀集团 15 亿元代发与托管超级大标",
-      unlockHint: "推进第二阶段第 9 天解锁",
+      unlockHint: "该时段业绩战报尚未生成",
       checkUnlock: function (st) {
         var f = (st && st.flags) || {};
         return Boolean(f.d9_bought_xingyao || (st && (st.day > 9 || st.act2Ended)));
@@ -14193,12 +14330,104 @@ html, body {
     clockTimer = setInterval(updateIosClock, 15000);
   }
 
+  function clearHomeHideTimer() {
+    if (homeHideTimer) {
+      clearTimeout(homeHideTimer);
+      homeHideTimer = null;
+    }
+  }
+
+  // 通过布局坐标 (offsetLeft/offsetTop) 精确测算图标在未缩放桌面上的真实中心点，彻底免疫 scale(0.92) 偏差
+  function measureElOrigin(el) {
+    if (!el) return null;
+    var home = $("iosHomeScreen");
+    var target = el.querySelector ? (el.querySelector(".ios-squircle") || el) : el;
+    if (!target) return null;
+    if (home && home.contains(target) && target.offsetWidth > 0 && target.offsetHeight > 0) {
+      var x = target.offsetWidth / 2;
+      var y = target.offsetHeight / 2;
+      var cur = target;
+      while (cur && cur !== home) {
+        x += cur.offsetLeft || 0;
+        y += cur.offsetTop || 0;
+        var parent = cur.offsetParent;
+        if (parent && parent.scrollTop) y -= parent.scrollTop;
+        cur = parent;
+      }
+      if (cur === home) {
+        return { x: Math.round(x), y: Math.round(y) };
+      }
+    }
+    if (typeof target.getBoundingClientRect === "function") {
+      var frame = $("appFrame");
+      if (frame && typeof frame.getBoundingClientRect === "function") {
+        var r = target.getBoundingClientRect();
+        var fr = frame.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && fr.width > 0 && fr.height > 0) {
+          return {
+            x: Math.round((r.left - fr.left) + (r.width / 2)),
+            y: Math.round((r.top - fr.top) + (r.height / 2))
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  function cacheDesktopIconOrigins() {
+    var grid = $("iosAppGrid");
+    if (!grid) return;
+    var tiles = grid.querySelectorAll("[data-ios-app]");
+    for (var i = 0; i < tiles.length; i++) {
+      var id = tiles[i].getAttribute("data-ios-app");
+      var pt = measureElOrigin(tiles[i]);
+      if (id && pt) appOriginCache[id] = pt;
+    }
+  }
+
+  function resolveAppOrigin(appId, sourceEl) {
+    if (sourceEl) {
+      var direct = measureElOrigin(sourceEl);
+      if (direct) {
+        if (appId) appOriginCache[appId] = direct;
+        return direct;
+      }
+    }
+    if (appId && typeof document !== "undefined") {
+      var tile = document.querySelector("#iosAppGrid [data-ios-app='" + appId + "']")
+        || document.querySelector("#iosDock [data-ios-app='" + appId + "']");
+      var found = measureElOrigin(tile);
+      if (found) {
+        appOriginCache[appId] = found;
+        return found;
+      }
+    }
+    if (appId && appOriginCache[appId]) return appOriginCache[appId];
+    return null;
+  }
+
+  function applyOriginVars(el, origin, prefix) {
+    if (!el || !el.style) return;
+    var p = prefix || "--app-origin";
+    if (origin && typeof origin.x === "number" && typeof origin.y === "number") {
+      el.style.setProperty(p + "-x", origin.x + "px");
+      el.style.setProperty(p + "-y", origin.y + "px");
+    } else {
+      el.style.setProperty(p + "-x", "50%");
+      el.style.setProperty(p + "-y", "46%");
+    }
+  }
+
   function closeOnlySubApps() {
     clearPinganTimer();
     cleanupOfficeDragListeners();
     for (var i = 0; i < DESKTOP_APP_IDS.length; i++) {
       var el = $(DESKTOP_APP_IDS[i]);
       if (el) el.classList.remove("open");
+    }
+    var smsEl = $("iosSmsScreen");
+    if (smsEl && smsEl.classList.contains("zoom-from-icon")) {
+      smsEl.classList.remove("open");
     }
   }
 
@@ -14209,101 +14438,16 @@ html, body {
     + "  <path d='M9 12.2l2.1 2.1 4.2-4.5' stroke='#ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>"
     + "</svg>";
 
+  // ---------- 官方 App Store / 苹果原生 3x Retina 真实图标映射 ----------
   var IOS_APP_ICONS = {
-    wecom: {
-      bg: "linear-gradient(145deg, #3b8bff 0%, #1c64f2 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <path d='M17.5 7C11 7 6 11.4 6 16.9c0 3 1.5 5.7 4 7.5L8.8 29l4.7-1.7c1.3.4 2.6.6 4 .6 6.5 0 11.5-4.4 11.5-9.9S24 7 17.5 7z' fill='#ffffff'/>"
-        + "  <circle cx='13.8' cy='16.8' r='1.7' fill='#1c64f2'/>"
-        + "  <circle cx='18.2' cy='16.8' r='1.7' fill='#1c64f2'/>"
-        + "  <circle cx='22.6' cy='16.8' r='1.7' fill='#1c64f2'/>"
-        + "  <circle cx='27.2' cy='24.6' r='2.3' fill='#fbbf24'/>"
-        + "  <circle cx='24' cy='28.2' r='1.8' fill='#34d399'/>"
-        + "  <circle cx='29.5' cy='27.8' r='1.6' fill='#fb7185'/>"
-        + "</svg>"
-    },
-    pingan: {
-      bg: "linear-gradient(145deg, #ff6b1a 0%, #ea5504 60%, #c83d00 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <path d='M18 5.5L8 9.8v7.6c0 6.2 4.2 11.6 10 13.5 5.8-1.9 10-7.3 10-13.5V9.8L18 5.5z' fill='#ffffff' fill-opacity='0.18' stroke='#ffffff' stroke-width='2' stroke-linejoin='round'/>"
-        + "  <path d='M13.5 14.5h9M13.5 18.5h9M18 14.5v9.5M14.8 11.5L18 14.5l3.2-3' stroke='#ffffff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/>"
-        + "</svg>"
-    },
-    office: {
-      bg: "linear-gradient(145deg, #38bdf8 0%, #2563eb 65%, #1e40af 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <rect x='7' y='9' width='13' height='20' rx='2.2' fill='#ffffff'/>"
-        + "  <rect x='21.5' y='14' width='7.5' height='15' rx='1.8' fill='#dbeafe'/>"
-        + "  <rect x='10' y='12.5' width='2.8' height='2.8' rx='.6' fill='#2563eb'/>"
-        + "  <rect x='14.4' y='12.5' width='2.8' height='2.8' rx='.6' fill='#2563eb'/>"
-        + "  <rect x='10' y='17.2' width='2.8' height='2.8' rx='.6' fill='#2563eb'/>"
-        + "  <rect x='14.4' y='17.2' width='2.8' height='2.8' rx='.6' fill='#2563eb'/>"
-        + "  <rect x='11.8' y='23' width='3.4' height='6' rx='.8' fill='#1e40af'/>"
-        + "  <rect x='24' y='17.2' width='2.6' height='2.6' rx='.5' fill='#3b82f6'/>"
-        + "  <rect x='24' y='21.6' width='2.6' height='2.6' rx='.5' fill='#3b82f6'/>"
-        + "</svg>"
-    },
-    badge: {
-      bg: "linear-gradient(145deg, #ff7a29 0%, #ea5504 65%, #c2410c 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <rect x='15.5' y='4.5' width='5' height='5' rx='1.5' fill='#ffedd5'/>"
-        + "  <rect x='9' y='8.5' width='18' height='22' rx='3' fill='#ffffff'/>"
-        + "  <rect x='9' y='8.5' width='18' height='5.5' rx='2' fill='#fed7aa'/>"
-        + "  <circle cx='18' cy='18.5' r='3' fill='#ea5504'/>"
-        + "  <rect x='13' y='23.5' width='10' height='2.2' rx='1.1' fill='#9ca3af'/>"
-        + "  <rect x='14.5' y='27' width='7' height='1.6' rx='.8' fill='#d1d5db'/>"
-        + "</svg>"
-    },
-    sms: {
-      bg: "linear-gradient(145deg, #4ade80 0%, #22c55e 55%, #16a34a 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <path d='M18 7.5c-6.4 0-11.5 4.3-11.5 9.6 0 2.8 1.4 5.3 3.7 7l-1.1 4.1 4.4-1.6c1.4.4 2.9.6 4.5.6 6.4 0 11.5-4.3 11.5-9.6S24.4 7.5 18 7.5z' fill='#ffffff'/>"
-        + "</svg>"
-    },
-    oa: {
-      bg: "linear-gradient(145deg, #f87171 0%, #dc2626 60%, #991b1b 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <rect x='8' y='6' width='20' height='24' rx='3' fill='#ffffff'/>"
-        + "  <rect x='11.5' y='10.2' width='13' height='2.6' rx='1.2' fill='#dc2626'/>"
-        + "  <rect x='11.5' y='15.5' width='13' height='2' rx='1' fill='#9ca3af'/>"
-        + "  <rect x='11.5' y='19.8' width='8.5' height='2' rx='1' fill='#9ca3af'/>"
-        + "  <circle cx='22.8' cy='23.5' r='3.6' stroke='#dc2626' stroke-width='1.8'/>"
-        + "  <circle cx='22.8' cy='23.5' r='1.1' fill='#dc2626'/>"
-        + "</svg>"
-    },
-    teahouse: {
-      bg: "linear-gradient(145deg, #34d399 0%, #059669 65%, #047857 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <path d='M9.5 15h14.5v6.5c0 3.6-2.9 6.5-6.5 6.5H16c-3.6 0-6.5-2.9-6.5-6.5V15z' fill='#ffffff'/>"
-        + "  <path d='M24 16.8h2.2c1.8 0 3.3 1.4 3.3 3.2s-1.5 3.2-3.3 3.2H24' stroke='#ffffff' stroke-width='2.2' stroke-linecap='round'/>"
-        + "  <path d='M13.5 11.5c0-1.4 1.3-2 1.3-3.3M18 11.5c0-1.4 1.3-2 1.3-3.3' stroke='#d1fae5' stroke-width='2' stroke-linecap='round'/>"
-        + "</svg>"
-    },
-    archive: {
-      bg: "linear-gradient(145deg, #818cf8 0%, #4f46e5 65%, #3730a3 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <path d='M18 7.5l2.8 5.7 6.3.9-4.5 4.4 1.1 6.3L18 21.8l-5.7 3 1.1-6.3-4.5-4.4 6.3-.9L18 7.5z' fill='#fde047'/>"
-        + "  <rect x='9.5' y='26.8' width='17' height='2.6' rx='1.3' fill='#ffffff' fill-opacity='0.88'/>"
-        + "</svg>"
-    },
-    report: {
-      bg: "linear-gradient(145deg, #64748b 0%, #334155 65%, #1e293b 100%)",
-      svg: ""
-        + "<svg width='32' height='32' viewBox='0 0 36 36' fill='none'>"
-        + "  <rect x='8.5' y='19.5' width='4.2' height='8.5' rx='1.2' fill='#93c5fd'/>"
-        + "  <rect x='15.8' y='14.5' width='4.2' height='13.5' rx='1.2' fill='#60a5fa'/>"
-        + "  <rect x='23.1' y='9.5' width='4.2' height='18.5' rx='1.2' fill='#ffffff'/>"
-        + "  <path d='M9 15.5l6.5-4.2 5.5 1.8 6-5.2' stroke='#34d399' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/>"
-        + "</svg>"
-    }
+    wecom: { img: "./assets/icons/wecom.jpg", bg: "#ffffff" },
+    pingan: { img: "./assets/icons/pingan.jpg", bg: "#ea5504" },
+    office: { img: "./assets/icons/office.jpg", bg: "#ffffff" },
+    badge: { img: "./assets/icons/badge.jpg", bg: "#1c1c1e" },
+    sms: { img: "./assets/icons/sms.jpg", bg: "#34c759" },
+    oa: { img: "./assets/icons/oa.jpg", bg: "#1d8cff" },
+    teahouse: { img: "./assets/icons/teahouse.jpg", bg: "#2563eb" },
+    archive: { img: "./assets/icons/archive.jpg", bg: "#ffffff" }
   };
 
   // =========================================================================
@@ -14329,7 +14473,7 @@ html, body {
       + "      </div>"
       + "    </div>"
       + "  </div>"
-      + "  <span style='font-size:11px;color:#ea5504;font-weight:600;flex-shrink:0;margin-left:6px;'>翻转工牌 ›</span>"
+      + "  <span style='font-size:11px;color:#ea5504;font-weight:600;flex-shrink:0;margin-left:6px;'>电子工牌 ›</span>"
       + "</div>";
   }
 
@@ -14338,12 +14482,12 @@ html, body {
   // =========================================================================
   function getTimeGreetingForWidget(st) {
     var hr = new Date().getHours();
-    var greet = "摸鱼愉快";
-    if (hr < 9) greet = "早安打工人";
-    else if (hr < 12) greet = "上午好 · 稳住节奏";
-    else if (hr < 14) greet = "午休偷闲时刻";
-    else if (hr < 18) greet = "下午好 · 准备准点下班";
-    else greet = "晚间复盘 · 暗中收网";
+    var greet = "常规办公";
+    if (hr < 9) greet = "早安 · 准备打卡";
+    else if (hr < 12) greet = "上午 · 外呼时段";
+    else if (hr < 14) greet = "午休时段";
+    else if (hr < 18) greet = "下午 · 常规办公";
+    else greet = "已过下班时间";
 
     var rk = getRankInfo(st ? st.rank : 0);
     return greet + " · " + (rk.floorShort || ("M" + rk.level));
@@ -14361,7 +14505,7 @@ html, body {
     return ""
       + "<button class='ios-app-tile" + (isDock ? " dock-tile" : "") + "' data-ios-app='" + esc(cfg.id) + "' type='button'>"
       + "  <div class='ios-squircle' style='background:" + ic.bg + ";position:relative;'>"
-      +      ic.svg
+      + "    <img class='ios-squircle-img' src='" + esc(ic.img) + "' alt='" + esc(cfg.label) + "' draggable='false' />"
       +      badgeHtml
       + "  </div>"
       + (isDock ? "" : "<span class='ios-app-label'>" + esc(cfg.label) + "</span>")
@@ -14374,7 +14518,7 @@ html, body {
     var rk = getRankInfo(st ? st.rank : 0);
     var pName = (st && st.playerName) || "刘珊";
     var day = st ? (st.day || 1) : 1;
-    var stageLabel = (st && st.act2Started) ? "第二阶段" : "第一阶段";
+    var stageLabel = "华东分行 · 工作日";
 
     // 1) 顶部苹果桌面小组件（左侧迷你平安工牌缩略卡 + 右侧天数/问候）
     var widgetEl = $("iosHomeWidget");
@@ -14393,7 +14537,7 @@ html, body {
         + "    </div>"
         + "    <div style='display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#6b7280;'>"
         + "      <span style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + esc(rk.floor) + "</span>"
-        + "      <span style='color:#ea5504;font-weight:700;flex-shrink:0;margin-left:4px;'>翻转 ↻</span>"
+        + "      <span style='color:#ea5504;font-weight:700;flex-shrink:0;margin-left:4px;'>电子卡 ›</span>"
         + "    </div>"
         + "  </div>"
         + "  <div style='flex:0.88;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:9px 10px;border-radius:14px;background:rgba(15,23,42,0.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ffffff;'>"
@@ -14412,7 +14556,7 @@ html, body {
       if (miniBadgeBtn) {
         miniBadgeBtn.addEventListener("click", function () {
           haptic(miniBadgeBtn, "light");
-          openApp("badge");
+          openApp("badge", { sourceEl: miniBadgeBtn });
         });
       }
     }
@@ -14470,37 +14614,109 @@ html, body {
         tile.addEventListener("click", function () {
           var appId = tile.getAttribute("data-ios-app");
           haptic(tile, "light");
-          openApp(appId);
+          openApp(appId, { sourceEl: tile });
         });
       })(tiles[i]);
     }
   }
 
   // =========================================================================
-  // 3. 桌面显隐与统一路由 API
+  // 3. 桌面显隐与统一路由 API（企微与全部独立 App 均为 100% 对称图标级双向缩放）
   // =========================================================================
   function openDesktop() {
-    closeOnlySubApps();
+    clearHomeHideTimer();
+    var home = $("iosHomeScreen");
+    var mainEl = $("mainScreen");
+    var chatEl = $("chatScreen");
+    var wasHomeOpen = Boolean(home && home.classList.contains("open"));
+
     startClockTimer();
     renderDesktop();
-    var home = $("iosHomeScreen");
-    if (home) home.classList.add("open");
+    cacheDesktopIconOrigins();
+
+    if (chatEl) chatEl.classList.remove("open");
+    if (mainEl) mainEl.classList.remove("pushed");
+
+    if (home && !wasHomeOpen) {
+      // 从企微退出到桌面：先让桌面以 0.92 景深态垫底可见，再同步缩小企微回图标并弹起桌面
+      home.classList.add("open");
+      home.classList.add("app-launched");
+      if (mainEl) {
+        var wecomOrigin = resolveAppOrigin("wecom", null);
+        applyOriginVars(mainEl, wecomOrigin, "--wecom-origin");
+        void mainEl.offsetWidth;
+      }
+      void home.offsetWidth;
+      closeOnlySubApps();
+      if (mainEl) mainEl.classList.add("wecom-minimized");
+      home.classList.remove("app-launched");
+    } else {
+      // 从独立 App 返回桌面：保持各 App 原 --app-origin 坐标，实体缩小回原图标，桌面同步弹回 1.0
+      closeOnlySubApps();
+      if (mainEl) mainEl.classList.add("wecom-minimized");
+      if (home) {
+        home.classList.add("open");
+        home.classList.remove("app-launched");
+      }
+    }
     haptic(home, "light");
   }
 
-  function closeDesktop() {
+  function closeDesktop(sourceEl) {
+    clearHomeHideTimer();
+    var home = $("iosHomeScreen");
+    var mainEl = $("mainScreen");
+    var wecomOrigin = resolveAppOrigin("wecom", sourceEl);
+
     clearClockTimer();
     closeOnlySubApps();
-    var home = $("iosHomeScreen");
-    if (home) home.classList.remove("open");
+
+    if (mainEl) {
+      applyOriginVars(mainEl, wecomOrigin, "--wecom-origin");
+      void mainEl.offsetWidth;
+      mainEl.classList.remove("wecom-minimized");
+    }
+    if (home && home.classList.contains("open")) {
+      home.classList.add("app-launched");
+      homeHideTimer = setTimeout(function () {
+        homeHideTimer = null;
+        var m = $("mainScreen");
+        if (m && !m.classList.contains("wecom-minimized")) {
+          home.classList.remove("open");
+          home.classList.remove("app-launched");
+        }
+      }, 390);
+    }
     safeCall("onEnterWecom");
   }
 
   function closeAllDesktopApps() {
+    clearHomeHideTimer();
     clearClockTimer();
     closeOnlySubApps();
+    var mainEl = $("mainScreen");
+    if (mainEl) mainEl.classList.remove("wecom-minimized");
     var home = $("iosHomeScreen");
-    if (home) home.classList.remove("open");
+    if (home) {
+      home.classList.remove("app-launched");
+      home.classList.remove("open");
+    }
+  }
+
+  function onSubAppClosed() {
+    var home = $("iosHomeScreen");
+    if (home) home.classList.remove("app-launched");
+  }
+
+  function launchAppEl(el, origin) {
+    if (!el) return;
+    applyOriginVars(el, origin, "--app-origin");
+    void el.offsetWidth;
+    el.classList.add("open");
+    var home = $("iosHomeScreen");
+    if (home && home.classList.contains("open")) {
+      home.classList.add("app-launched");
+    }
   }
 
   function openApp(appId, opts) {
@@ -14508,10 +14724,21 @@ html, body {
     opts = opts || {};
 
     if (appId === "wecom") {
-      closeDesktop();
+      closeDesktop(opts.sourceEl);
       return;
     }
     if (appId === "sms") {
+      var homeForSms = $("iosHomeScreen");
+      var smsEl = $("iosSmsScreen");
+      if (smsEl && homeForSms && homeForSms.classList.contains("open")) {
+        var smsOrigin = resolveAppOrigin("sms", opts.sourceEl);
+        applyOriginVars(smsEl, smsOrigin, "--app-origin");
+        smsEl.classList.add("zoom-from-icon");
+        void smsEl.offsetWidth;
+        homeForSms.classList.add("app-launched");
+      } else if (smsEl) {
+        smsEl.classList.remove("zoom-from-icon");
+      }
       safeCall("openIosSmsScreen", null);
       return;
     }
@@ -14525,59 +14752,63 @@ html, body {
       return;
     }
 
-    // 切到独立桌面 App 前，确保清理旧定时器并合上其他独立 App
-    closeOnlySubApps();
-
-    // 若不是从桌面点击而是从企微内直达（如工牌小组件），保持桌面垫底以便点左上角“桌面”顺畅返回
+    clearHomeHideTimer();
     var home = $("iosHomeScreen");
+    var mainEl = $("mainScreen");
+
+    // 若从企微内直达某个独立 App，先铺好底层桌面并收起企微，便于退出时无缝缩回桌面图标
     if (home && !home.classList.contains("open")) {
       startClockTimer();
       renderDesktop();
       home.classList.add("open");
+      home.classList.add("app-launched");
+      cacheDesktopIconOrigins();
+    }
+    if (mainEl && !mainEl.classList.contains("wecom-minimized")) {
+      var wcOrig = resolveAppOrigin("wecom", null);
+      applyOriginVars(mainEl, wcOrig, "--wecom-origin");
+      mainEl.classList.add("wecom-minimized");
     }
 
+    var launchOrigin = resolveAppOrigin(appId, opts.sourceEl);
+    closeOnlySubApps();
+
     if (appId === "pingan") {
-      var paEl = $("appPingan");
-      if (paEl) paEl.classList.add("open");
       renderPinganApp();
+      launchAppEl($("appPingan"), launchOrigin);
       return;
     }
     if (appId === "office") {
       if (opts && opts.tab === "badge") {
-        openApp("badge");
+        openApp("badge", opts);
         return;
       }
       var stCur = getState();
       selectedFpLevel = stCur ? clamp(stCur.rank || 0, 0, 4) : 0;
       bePosInitialized = false;
-      var offEl = $("appOffice");
-      if (offEl) offEl.classList.add("open");
       renderOfficeApp(opts.tab || "firstperson");
+      launchAppEl($("appOffice"), launchOrigin);
       return;
     }
     if (appId === "badge") {
-      var bgEl = $("appBadge");
-      if (bgEl) bgEl.classList.add("open");
       renderBadgeApp();
+      launchAppEl($("appBadge"), launchOrigin);
       return;
     }
     if (appId === "oa") {
-      var oaEl = $("appOa");
-      if (oaEl) oaEl.classList.add("open");
       renderOaApp();
+      launchAppEl($("appOa"), launchOrigin);
       return;
     }
     if (appId === "teahouse") {
-      var thEl = $("appTeahouse");
-      if (thEl) thEl.classList.add("open");
       renderTeahouseApp();
+      launchAppEl($("appTeahouse"), launchOrigin);
       return;
     }
     if (appId === "archive") {
       archiveRestartArmed = false;
-      var arEl = $("appArchive");
-      if (arEl) arEl.classList.add("open");
       renderArchiveApp();
+      launchAppEl($("appArchive"), launchOrigin);
     }
   }
 
@@ -14883,7 +15114,7 @@ html, body {
 
     var headerRight = $("pinganHeaderRight");
     if (headerRight) {
-      headerRight.textContent = !hasLegacy ? "薪资卡 · 8806" : (stealthOn ? "工位防窥中" : "私行黑金 · 8806");
+      headerRight.textContent = !hasLegacy ? "薪资卡 · 8806" : (stealthOn ? "隐私脱敏" : "私行黑金 · 8806");
     }
 
     // 年化 3.20% 真实收益测算（未收百亿前按真实 8,432.50 元普通活期计息）
@@ -14932,14 +15163,14 @@ html, body {
       + "      <span>总资产折合(元)</span>"
       + "      <button class='pa-eye-btn' id='btnPaEyeToggle' type='button' aria-label='隐藏或显示余额'>" + eyeSvg + "</button>"
       + "    </div>"
-      + "    <span style='font-size:11px;padding:2px 8px;border-radius:99px;background:#fff4ed;color:#ea5504;font-weight:600;border:0.5px solid rgba(234,85,4,0.22);'>" + (!hasLegacy ? "尾号 8806 · 薪资卡" : (stealthOn ? "装穷伪装已开" : "尾号 8806 · 私行")) + "</span>"
+      + "    <span style='font-size:11px;padding:2px 8px;border-radius:99px;background:#fff4ed;color:#ea5504;font-weight:600;border:0.5px solid rgba(234,85,4,0.22);'>" + (!hasLegacy ? "尾号 8806 · 薪资卡" : (stealthOn ? "隐私脱敏" : "尾号 8806 · 私行")) + "</span>"
       + "  </div>"
       + "  <div class='pa-total-amt' id='paTotalAmt'>" + esc(totalAmtText) + "</div>"
       + "  <div style='font-size:11.5px;color:#7b8391;margin-top:-8px;margin-bottom:12px;'>"
       +      (!hasLegacy
             ? ("普通代发薪资借记卡 · 持卡人 " + esc(pName))
             : (stealthOn
-                ? "当前为工位防窥伪装余额（真实资产已安全隐藏）"
+                ? ("已开启余额脱敏显示 · 持卡人 " + esc(pName))
                 : ("约合 " + moneyYi.toFixed(1) + " 亿元人民币 · 持卡人 " + esc(pName))))
       + "  </div>"
       + "  <div class='pa-yield-row'>"
@@ -14956,12 +15187,12 @@ html, body {
       + "</div>"
       + "<div class='pa-quick-row'>"
       +   (hasLegacy
-            ? ("  <button type='button' id='btnPaStealthToggle' style='flex:1.6;border:1px solid " + (stealthOn ? "#ea5504" : "#e5e7eb") + ";background:" + (stealthOn ? "#fff5ef" : "#ffffff") + ";color:" + (stealthOn ? "#ea5504" : "#1f2937") + ";border-radius:10px;padding:9px 8px;font-size:12px;font-weight:600;cursor:pointer;'>"
-                + (stealthOn ? "👁️ 退出装穷（恢复百亿）" : "🙈 工位装穷（显 8,432.50）")
+            ? ("  <button type='button' id='btnPaStealthToggle' style='flex:1.4;border:1px solid " + (stealthOn ? "#ea5504" : "#e5e7eb") + ";background:" + (stealthOn ? "#fff5ef" : "#ffffff") + ";color:" + (stealthOn ? "#ea5504" : "#1f2937") + ";border-radius:10px;padding:9px 8px;font-size:12px;font-weight:600;cursor:pointer;'>"
+                + (stealthOn ? "恢复真实余额" : "余额脱敏显示")
                 + "  </button>")
             : "")
-      + "  <button type='button' data-pa-quick='sms' style='flex:1;border:1px solid #e5e7eb;background:#ffffff;color:#1f2937;border-radius:10px;padding:9px 6px;font-size:12px;font-weight:600;cursor:pointer;'>📩 动账短信</button>"
-      + "  <button type='button' data-pa-quick='office' style='flex:1;border:1px solid #e5e7eb;background:#ffffff;color:#1f2937;border-radius:10px;padding:9px 6px;font-size:12px;font-weight:600;cursor:pointer;'>🪪 我的工牌</button>"
+      + "  <button type='button' data-pa-quick='sms' style='flex:1;border:1px solid #e5e7eb;background:#ffffff;color:#1f2937;border-radius:10px;padding:9px 6px;font-size:12px;font-weight:600;cursor:pointer;'>动账通知</button>"
+      + "  <button type='button' data-pa-quick='office' style='flex:1;border:1px solid #e5e7eb;background:#ffffff;color:#1f2937;border-radius:10px;padding:9px 6px;font-size:12px;font-weight:600;cursor:pointer;'>员工工牌</button>"
       + "</div>";
 
     var holdings = buildDynamicHoldings(st, pinganHideDigits, stealthOn, hasLegacy);
@@ -15034,25 +15265,27 @@ html, body {
         + "<div class='pa-section-card'>"
         + "  <div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;'>"
         + "    <div>"
-        + "      <div style='font-size:15px;font-weight:700;color:#111827;'>" + (stealthOn ? "薪资卡收支明细（防窥模式）" : "尾号 8806 私行全量收支流水") + "</div>"
-        + "      <div style='font-size:11.5px;color:#6b7280;margin-top:2px;'>自动同步全部商战并购、信托划转与活期计息</div>"
+        + "      <div style='font-size:15px;font-weight:700;color:#111827;'>" + (stealthOn ? "薪资卡收支明细（脱敏视图）" : "尾号 8806 账户收支明细") + "</div>"
+        + "      <div style='font-size:11.5px;color:#6b7280;margin-top:2px;'>实时同步活期计息、大额划转及理财交割记录</div>"
         + "    </div>"
         + "    <button class='pa-eye-btn' id='btnPaEyeToggle' type='button' style='color:#4b5563;' aria-label='隐私切换'>" + eyeSvg + "</button>"
         + "  </div>"
         +    (stealthOn
-              ? "<div style='background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:12px;color:#c2410c;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;'><span>当前展示工位装穷假账单</span><button type='button' id='btnPaStealthToggle' style='border:none;background:#ea5504;color:#fff;border-radius:6px;padding:4px 8px;font-size:11.5px;font-weight:600;cursor:pointer;'>切回真实流水</button></div>"
+              ? "<div style='background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:12px;color:#c2410c;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;'><span>当前为余额脱敏账单视图</span><button type='button' id='btnPaStealthToggle' style='border:none;background:#ea5504;color:#fff;border-radius:6px;padding:4px 8px;font-size:11.5px;font-weight:600;cursor:pointer;'>显示完整流水</button></div>"
               : "")
         +    allLedgerHtml
         + "</div>";
     } else if (!hasLegacy) {
       sectionHtml = ""
         + "<div style='border-radius:18px;padding:22px 18px;color:#e5e7eb;background:linear-gradient(135deg,#334155 0%,#1e293b 100%);box-shadow:0 8px 20px rgba(0,0,0,0.14);margin-bottom:12px;text-align:center;'>"
-        + "  <div style='font-size:24px;margin-bottom:6px;'>🔒</div>"
-        + "  <div style='font-size:15px;font-weight:700;color:#ffffff;'>平安私行黑金卡 · 暂未达标</div>"
-        + "  <div style='font-size:12px;color:#cbd5e1;margin-top:6px;line-height:1.6;'>需本行日均金融资产满 600 万元方可升级私行尊享通道。<br/>当前普通借记卡（尾号 8806）余额：¥8,432.50</div>"
+        + "  <div style='display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:99px;background:rgba(255,255,255,0.10);margin-bottom:10px;'>"
+        + "    <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='#e2e8f0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='11' width='14' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4'/></svg>"
+        + "  </div>"
+        + "  <div style='font-size:15px;font-weight:700;color:#ffffff;'>平安私人银行黑金卡 · 暂未达标</div>"
+        + "  <div style='font-size:12px;color:#cbd5e1;margin-top:6px;line-height:1.6;'>需本行日均金融资产满 600 万元方可升级私行通道。<br/>当前借记卡（尾号 8806）余额：¥8,432.50</div>"
         + "</div>"
         + "<div class='pa-section-card'>"
-        + "  <div style='font-size:13px;color:#6b7280;line-height:1.65;'>继续推进企业微信剧情，收到大额入账短信后，此处将自动升级为无限额私行黑金卡。</div>"
+        + "  <div style='font-size:13px;color:#6b7280;line-height:1.65;'>资产达标后，系统将自动为您开通私人银行黑金权益与专属通道。</div>"
         + "</div>";
     } else {
       // 私行黑卡专享页
@@ -15063,12 +15296,12 @@ html, body {
         + "    <span style='font-size:11px;font-weight:700;letter-spacing:1.4px;color:#fbbf24;'>PING AN PRIVATE · 无限黑金卡</span>"
         + "    <span style='width:34px;height:24px;border-radius:5px;background:linear-gradient(135deg,#fde68a,#d97706);display:inline-block;'></span>"
         + "  </div>"
-        + "  <div style='font-size:12px;opacity:0.78;margin-top:16px;'>尊贵持卡人 · " + esc(pName) + "</div>"
-        + "  <div style='font-size:24px;font-weight:800;color:#fffbeb;margin-top:4px;letter-spacing:-0.4px;'>" + (pinganHideDigits ? "****" : (stealthOn ? "¥8,432.50（装穷中）" : (moneyYi.toFixed(1) + " 亿元"))) + "</div>"
+        + "  <div style='font-size:12px;opacity:0.78;margin-top:16px;'>持卡人 · " + esc(pName) + "</div>"
+        + "  <div style='font-size:24px;font-weight:800;color:#fffbeb;margin-top:4px;letter-spacing:-0.4px;'>" + (pinganHideDigits ? "****" : (stealthOn ? "¥8,432.50（脱敏）" : (moneyYi.toFixed(1) + " 亿元"))) + "</div>"
         + "  <div style='font-family:monospace;font-size:15px;letter-spacing:2px;margin-top:14px;color:rgba(255,251,235,0.9);'>6225 &nbsp;•••• &nbsp;•••• &nbsp;8806</div>"
         + "  <div style='margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:space-between;'>"
         + "    <div>"
-        + "      <div style='font-size:11px;opacity:0.75;'>今日啥也不干 · 实时活期利息</div>"
+        + "      <div style='font-size:11px;opacity:0.75;'>今日实时活期计息</div>"
         + "      <div style='font-size:10.5px;color:#fbbf24;margin-top:2px;' id='paPerSecHint'>" + esc(perSecText) + "</div>"
         + "    </div>"
         + "    <div style='font-size:17px;font-weight:800;color:#fde047;' id='paLiveInterestVal'>" + esc(liveTodayText) + "</div>"
@@ -15078,8 +15311,8 @@ html, body {
         + "  <div style='font-size:14px;font-weight:700;color:#111827;margin-bottom:8px;'>黑金私行专属礼遇</div>"
         + "  <div class='pa-holding-row'><span>24h 私人律师对接</span><strong>沈知行 · 专属通道</strong></div>"
         + "  <div class='pa-holding-row'><span>单日实时转账限额</span><strong>无限额（总行直连）</strong></div>"
-        + "  <div class='pa-holding-row'><span>家族主信托状态</span><strong style='color:" + (trustUnlocked ? "#059669" : "#d97706") + ";'>" + (trustUnlocked ? "300 亿已全面生效" : "300 亿托管待解锁") + "</strong></div>"
-        + "  <div class='pa-holding-row'><span>工位防窥伪装</span><button type='button' id='btnPaStealthToggle' style='border:1px solid #ea5504;background:" + (stealthOn ? "#ea5504" : "#fff") + ";color:" + (stealthOn ? "#fff" : "#ea5504") + ";border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;'>" + (stealthOn ? "已开启 · 点击关闭" : "一键伪装 ¥8,432.50") + "</button></div>"
+        + "  <div class='pa-holding-row'><span>家族主信托状态</span><strong style='color:" + (trustUnlocked ? "#059669" : "#d97706") + ";'>" + (trustUnlocked ? "300 亿已全面生效" : "300 亿托管监管中") + "</strong></div>"
+        + "  <div class='pa-holding-row'><span>余额脱敏显示</span><button type='button' id='btnPaStealthToggle' style='border:1px solid #ea5504;background:" + (stealthOn ? "#ea5504" : "#fff") + ";color:" + (stealthOn ? "#fff" : "#ea5504") + ";border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;'>" + (stealthOn ? "关闭脱敏" : "开启脱敏") + "</button></div>"
         + "</div>";
     }
 
@@ -15119,8 +15352,8 @@ html, body {
         }
         haptic(stealthBtn, "light");
         safeCall("showToast", eggs.stealthMoney
-          ? "已开启工位装穷模式：余额伪装为 ¥8,432.50"
-          : "已恢复显示尾号 8806 真实百亿余额");
+          ? "已开启余额脱敏显示"
+          : "已恢复真实余额显示");
         renderPinganApp();
       });
     }
@@ -15389,7 +15622,7 @@ html, body {
     var npcs = [
       {
         id: "me",
-        name: pName + " ★我",
+        name: pName + "（我）",
         status: "M" + rank + " · " + meZone,
         x: meX,
         y: meY,
@@ -15633,7 +15866,7 @@ html, body {
       + "    <div style='display:flex;align-items:center;gap:6px;'>"
       + "      <button type='button' data-be-zoom='1' style='border:1px solid " + (beScale === 1 ? "#2563eb" : "#d1d5db") + ";background:" + (beScale === 1 ? "#eff6ff" : "#fff") + ";color:" + (beScale === 1 ? "#2563eb" : "#374151") + ";border-radius:8px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer;'>1x 全览</button>"
       + "      <button type='button' data-be-zoom='1.3' style='border:1px solid " + (beScale > 1 ? "#2563eb" : "#d1d5db") + ";background:" + (beScale > 1 ? "#eff6ff" : "#fff") + ";color:" + (beScale > 1 ? "#2563eb" : "#374151") + ";border-radius:8px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer;'>1.3x 放大</button>"
-      + "      <button type='button' id='btnBeLocateMe' style='border:1px solid #bfdbfe;background:#2563eb;color:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;'>📍 定位自己</button>"
+      + "      <button type='button' id='btnBeLocateMe' style='border:1px solid #bfdbfe;background:#2563eb;color:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;'>定位工位</button>"
       + "    </div>"
       + "    <span style='font-size:11px;color:#6b7280;font-weight:600;'>" + esc(rk.floorShort || ("M" + rk.level)) + "</span>"
       + "  </div>"
@@ -15868,11 +16101,11 @@ html, body {
     var eggs = ensureEggs(st);
     var hasLegacy = hasReceivedLegacy(st);
     var moneyYi = (st && typeof st.money === "number" && !isNaN(st.money)) ? st.money : 100.0;
-    var secretCardTitle = hasLegacy ? "暗面真实底牌 · 私行尾号 8806" : "名下借记卡 · 尾号 8806";
+    var secretCardTitle = hasLegacy ? "名下私行账户 · 尾号 8806" : "绑定工资卡 · 尾号 8806";
     var secretMoneyStr = !hasLegacy
       ? "¥8,432.50（普通薪资账户）"
       : (eggs.stealthMoney
-          ? "¥8,432.50（工位装穷模式）"
+          ? "¥8,432.50（隐私脱敏）"
           : (moneyYi.toFixed(1) + " 亿元（约 ¥" + formatCommaNum(moneyYi * 100000000, 0) + "）"));
 
     var lanyardBg = LANYARD_STYLES[curRank] || LANYARD_STYLES[0];
@@ -15896,7 +16129,7 @@ html, body {
       + "          </div>"
       + "          <span style='font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,0.22);'>正式员工</span>"
       + "        </div>"
-      + "        <div style='padding:16px 16px 12px;display:flex;flex-direction:column;align-items:center;flex:1;justify-content:space-between;'>"
+      + "        <div style='padding:18px 16px 16px;display:flex;flex-direction:column;align-items:center;flex:1;justify-content:space-between;'>"
       + "          <div style='display:flex;align-items:center;gap:12px;width:100%;'>"
       + "            <div style='width:62px;height:74px;border-radius:10px;background:linear-gradient(145deg,#3b82f6,#1d4ed8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 10px rgba(37,99,235,0.22);'>"
       + "              <span style='font-size:20px;font-weight:800;'>" + esc(initials) + "</span>"
@@ -15908,60 +16141,73 @@ html, body {
       + "              <div style='font-size:11.5px;color:#4b5563;margin-top:2px;'>华东分行 · 零售远程中心</div>"
       + "            </div>"
       + "          </div>"
-      + "          <div style='width:100%;margin-top:12px;'>"
+      + "          <div style='width:100%;margin-top:10px;text-align:center;'>"
       + "            <div class='badge-rank-pill'>M" + rk.level + " · " + esc(rk.title) + "</div>"
-      + "            <div style='font-size:11.5px;color:#6b7280;margin-top:6px;text-align:center;'>📍 " + esc(rk.floor) + " · " + esc(rk.team) + "</div>"
+      + "            <div style='font-size:11.5px;color:#6b7280;margin-top:7px;text-align:center;'>" + esc(rk.floor) + " · " + esc(rk.team) + "</div>"
       + "          </div>"
       + "          <div class='badge-barcode' style='margin-top:10px;text-align:center;'>"
       +              BARCODE_SVG
-      + "            <div style='font-size:9.5px;letter-spacing:2.4px;color:#6b7280;font-family:monospace;margin-top:2px;'>PA 08806 2026 HD</div>"
+      + "            <div style='font-size:9.5px;letter-spacing:2.4px;color:#6b7280;font-family:monospace;margin-top:3px;'>PA 08806 2026 HD</div>"
       + "          </div>"
-      + "          <div style='font-size:11px;color:#ea5504;font-weight:600;margin-top:8px;'>轻点工牌翻转 · 查看私密待遇 ↻</div>"
       + "        </div>"
       + "      </div>"
-      // 背面：深炭黑金私密翻转面（仅本人可见）
+      // 背面：深炭黑金员工信息面
       + "      <div class='badge-face badge-back'>"
       + "        <div style='display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid rgba(251,191,36,0.24);'>"
-      + "          <span style='font-size:12px;font-weight:800;color:#fbbf24;letter-spacing:0.6px;'>PRIVATE · 私密职级待遇</span>"
-      + "          <span style='font-size:10px;color:rgba(255,255,255,0.65);'>仅本人可见</span>"
+      + "          <span style='font-size:12px;font-weight:800;color:#fbbf24;letter-spacing:0.6px;'>员工档案 · 内部信息</span>"
+      + "          <span style='font-size:10px;color:rgba(255,255,255,0.65);font-family:monospace;'>PA-08806</span>"
       + "        </div>"
-      + "        <div style='margin-top:10px;display:flex;flex-direction:column;gap:8px;flex:1;'>"
+      + "        <div style='margin-top:8px;display:flex;flex-direction:column;gap:6px;flex:1;'>"
       + "          <div class='badge-priv-row'><span>直属下级人数</span><strong>" + esc(rk.subordinates) + "</strong></div>"
-      + "          <div class='badge-priv-row'><span>明面月薪绩效</span><strong>" + esc(rk.salary) + "</strong></div>"
-      + "          <div class='badge-priv-row'><span>办公权限楼层</span><strong>" + esc(rk.floor) + "</strong></div>"
-      + "          <div class='badge-priv-row' style='flex-direction:column;align-items:flex-start;gap:3px;'><span>专属职场福利待遇</span><strong style='font-size:12px;line-height:1.45;color:#fef3c7;'>" + esc(rk.perks) + "</strong></div>"
+      + "          <div class='badge-priv-row'><span>核定月薪绩效</span><strong>" + esc(rk.salary) + "</strong></div>"
+      + "          <div class='badge-priv-row'><span>门禁权限楼层</span><strong>" + esc(rk.floor) + "</strong></div>"
+      + "          <div class='badge-priv-row' style='flex-direction:column;align-items:flex-start;gap:3px;'><span>职级配置与礼遇</span><strong style='font-size:12px;line-height:1.45;color:#fef3c7;'>" + esc(rk.perks) + "</strong></div>"
       + "        </div>"
-      + "        <div style='margin-top:10px;padding:10px 11px;border-radius:11px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>"
+      + "        <div style='margin-top:8px;padding:10px 11px;border-radius:11px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>"
       + "          <div style='font-size:10.5px;color:#fbbf24;font-weight:700;'>" + esc(secretCardTitle) + "</div>"
       + "          <div style='font-size:13.5px;font-weight:800;color:#ffffff;margin-top:3px;'>" + esc(secretMoneyStr) + "</div>"
-      + "          <button type='button' id='btnBadgeOpenPingan' style='margin-top:8px;width:100%;border:none;border-radius:8px;padding:7px 10px;background:linear-gradient(90deg,#ff6b1a,#ea5504);color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;'>打开平安口袋银行查账 ›</button>"
+      + "          <button type='button' id='btnBadgeOpenPingan' style='margin-top:8px;width:100%;border:none;border-radius:8px;padding:7px 10px;background:linear-gradient(90deg,#ff6b1a,#ea5504);color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;'>前往平安口袋银行 ›</button>"
       + "        </div>"
       + "      </div>"
       + "    </div>"
       + "  </div>"
-      + "  <div style='text-align:center;margin-top:14px;'>"
-      + "    <button type='button' id='btnFlipBadgeManual' style='border:1px solid #fed7aa;background:#fff7ed;color:#ea5504;border-radius:99px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer;'>" + (badgeFlipped ? "翻转正面 ↻" : "翻转背面 ↻") + "</button>"
+      + "  <div style='text-align:center;margin-top:12px;'>"
+      + "    <div class='badge-side-switch' id='badgeSideSwitch'>"
+      + "      <button type='button' class='badge-side-btn" + (badgeFlipped ? "" : " active") + "' data-badge-side='front'>正面</button>"
+      + "      <button type='button' class='badge-side-btn" + (badgeFlipped ? " active" : "") + "' data-badge-side='back'>背面</button>"
+      + "    </div>"
       + "  </div>"
       + "</div>";
 
     var cardEl = $("paBadgeCard3d");
-    var manualBtn = $("btnFlipBadgeManual");
-    function toggleFlip() {
-      badgeFlipped = !badgeFlipped;
+    var sideSwitch = $("badgeSideSwitch");
+    function setBadgeSide(flipped) {
+      badgeFlipped = Boolean(flipped);
       if (cardEl) cardEl.classList.toggle("flipped", badgeFlipped);
-      if (manualBtn) manualBtn.textContent = badgeFlipped ? "翻转正面 ↻" : "翻转背面 ↻";
+      if (sideSwitch) {
+        var btns = sideSwitch.querySelectorAll("[data-badge-side]");
+        for (var s = 0; s < btns.length; s++) {
+          var isBackBtn = btns[s].getAttribute("data-badge-side") === "back";
+          btns[s].classList.toggle("active", isBackBtn === badgeFlipped);
+        }
+      }
       haptic(cardEl, "light");
     }
 
     if (cardEl) {
       cardEl.addEventListener("click", function () {
-        toggleFlip();
+        setBadgeSide(!badgeFlipped);
       });
     }
-    if (manualBtn) {
-      manualBtn.addEventListener("click", function () {
-        toggleFlip();
-      });
+    if (sideSwitch) {
+      var sideBtns = sideSwitch.querySelectorAll("[data-badge-side]");
+      for (var sb = 0; sb < sideBtns.length; sb++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            setBadgeSide(btn.getAttribute("data-badge-side") === "back");
+          });
+        })(sideBtns[sb]);
+      }
     }
 
     var goPinganBtn = $("btnBadgeOpenPingan");
@@ -16041,10 +16287,10 @@ html, body {
     } else if (st && st.act1Completed && !st.act2Started && hasAct2Data()) {
       urgentHtml = ""
         + "<div class='act2-callout' style='margin-bottom:12px;'>"
-        + "  <div style='font-size:11.5px;font-weight:700;opacity:0.9;'>新章节已就绪 · 第二阶段（第 6～10 天）</div>"
+        + "  <div style='font-size:11.5px;font-weight:700;opacity:0.9;'>人事任免通知 · 待签收</div>"
         + "  <div style='font-size:15.5px;font-weight:800;margin:4px 0 6px;'>团队长红头任命书待签收</div>"
-        + "  <div style='font-size:12px;opacity:0.92;line-height:1.5;margin-bottom:10px;'>无损保留原有资金、聊天记录与银行短信，下周一新官上任迎战二叔！</div>"
-        + "  <button class='we-btn green' id='btnOaStartAct2' type='button'>签收团队长任命书 · 开启第二阶段 →</button>"
+        + "  <div style='font-size:12px;opacity:0.92;line-height:1.5;margin-bottom:10px;'>下周一 09:00 正式生效，请于履新前完成电子签收。</div>"
+        + "  <button class='we-btn green' id='btnOaStartAct2' type='button'>签收人事任命通知书</button>"
         + "</div>";
     }
 
@@ -16063,11 +16309,11 @@ html, body {
           + "    <div style='font-size:13.5px;font-weight:600;color:#111827;'>" + fmt(tr.docTitle || tr.headerTitle || "人事任命通知书", st) + "</div>"
           + "    <div style='font-size:11.5px;color:#6b7280;margin-top:2px;'>" + fmt(tr.docNo || tr.orgName || "行内红头文件", st) + "</div>"
           + "  </div>"
-          + "  <span style='font-size:12px;color:#c81e1e;font-weight:600;flex-shrink:0;'>重温公文 ›</span>"
+          + "  <span style='font-size:12px;color:#c81e1e;font-weight:600;flex-shrink:0;'>查看公文 ›</span>"
           + "</button>";
       }
     } else {
-      oaListHtml = "<div style='font-size:12.5px;color:#6b7280;line-height:1.6;padding:4px 0;'>暂未签收行内红头人事任命书。在企微推进升迁剧情后，每份红头公文都会永久归档于此，随时重温盖章名场面。</div>";
+      oaListHtml = "<div style='font-size:12.5px;color:#6b7280;line-height:1.6;padding:4px 0;'>暂无已签收的人事红头公文。</div>";
     }
 
     // 华东分行实时业绩大屏（3 块里程碑超车排行重温）
@@ -16078,10 +16324,10 @@ html, body {
       boardsHtml += ""
         + "<button class='oa-doc-row' data-oa-board='" + bi + "' type='button' style='border-left-color:" + (unlocked ? "#2563eb" : "#d1d5db") + ";opacity:" + (unlocked ? "1" : "0.68") + ";'>"
         + "  <div style='flex:1;min-width:0;text-align:left;'>"
-        + "    <div style='font-size:13.5px;font-weight:600;color:#111827;'>" + (unlocked ? "📊 " : "🔒 ") + esc(rb.title) + "</div>"
+        + "    <div style='font-size:13.5px;font-weight:600;color:#111827;'>" + esc(rb.title) + "</div>"
         + "    <div style='font-size:11.5px;color:#6b7280;margin-top:2px;'>" + esc(unlocked ? rb.shortDesc : rb.unlockHint) + "</div>"
         + "  </div>"
-        + "  <span style='font-size:12px;color:" + (unlocked ? "#2563eb" : "#9ca3af") + ";font-weight:600;flex-shrink:0;'>" + (unlocked ? "重温超车 ›" : "未解锁") + "</span>"
+        + "  <span style='font-size:12px;color:" + (unlocked ? "#2563eb" : "#9ca3af") + ";font-weight:600;flex-shrink:0;'>" + (unlocked ? "查看战报 ›" : "暂未生成") + "</span>"
         + "</button>";
     }
 
@@ -16093,7 +16339,7 @@ html, body {
       +      oaListHtml
       + "  </div>"
       + "  <div class='we-card'>"
-      + "    <div class='we-card-title'><span>华东分行实时业绩大屏</span><span style='font-size:11.5px;color:#2563eb;font-weight:600;'>动态超车回放</span></div>"
+      + "    <div class='we-card-title'><span>华东分行实时业绩大屏</span><span style='font-size:11.5px;color:#2563eb;font-weight:600;'>实时战报</span></div>"
       +      boardsHtml
       + "  </div>"
       + "</div>";
@@ -16136,7 +16382,7 @@ html, body {
           if (!cfg) return;
           var cur = getState();
           if (!cfg.checkUnlock(cur)) {
-            safeCall("showToast", cfg.unlockHint || "继续推进剧情即可解锁该业绩大屏");
+            safeCall("showToast", cfg.unlockHint || "该时段业绩战报尚未生成");
             return;
           }
           haptic(btn, "light");
@@ -16169,8 +16415,8 @@ html, body {
       + "<div class='panel-pad'>"
       + "  <div style='display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px;margin-bottom:12px;'>"
       + "    <div>"
-      + "      <div style='font-size:13.5px;font-weight:700;color:#065f46;'>🍵 华东分行匿名八卦热榜</div>"
-      + "      <div style='font-size:11.5px;color:#047857;margin-top:2px;'>第 " + day + " 天 · 已解锁 " + postCount + " 条实时吃瓜热帖（点赞/神评可解锁徽章）</div>"
+      + "      <div style='font-size:13.5px;font-weight:700;color:#065f46;'>华东分行茶水间</div>"
+      + "      <div style='font-size:11.5px;color:#047857;margin-top:2px;'>内网匿名讨论区 · 当前 " + postCount + " 条热帖</div>"
       + "    </div>"
       + "    <span style='font-size:11px;font-weight:700;color:#059669;background:#ffffff;padding:3px 8px;border-radius:99px;'>匿名保护</span>"
       + "  </div>"
@@ -16440,6 +16686,7 @@ html, body {
     openDesktop: openDesktop,
     closeDesktop: closeDesktop,
     closeAllDesktopApps: closeAllDesktopApps,
+    onSubAppClosed: onSubAppClosed,
     openApp: openApp,
     renderDesktop: renderDesktop,
     renderPinganApp: renderPinganApp,
@@ -17174,6 +17421,9 @@ html, body {
 
   function closeIosSmsScreen() {
     if ($("iosSmsScreen")) $("iosSmsScreen").classList.remove("open");
+    if (window.IOS_APPS && typeof window.IOS_APPS.onSubAppClosed === "function") {
+      window.IOS_APPS.onSubAppClosed();
+    }
   }
 
   function unlockAchievement(id) {
@@ -18214,7 +18464,7 @@ html, body {
       {
         id: "badge",
         name: "平安工牌",
-        desc: "实体工牌 · 翻转看待遇",
+        desc: "电子工牌 · 门禁与职级",
         bg: "linear-gradient(145deg,#ff7a29,#ea5504)",
         icon: "牌",
         tag: ""
@@ -18222,7 +18472,7 @@ html, body {
       {
         id: "oa",
         name: "行内 OA",
-        desc: "红头任命 · 业绩大屏",
+        desc: "红头公文 · 业绩大屏",
         bg: "linear-gradient(145deg,#f87171,#dc2626)",
         icon: "OA",
         tag: hasOaAlert ? "待签收" : ""
@@ -18230,7 +18480,7 @@ html, body {
       {
         id: "teahouse",
         name: "茶水间",
-        desc: "分行匿名八卦",
+        desc: "分行匿名讨论区",
         bg: "linear-gradient(145deg,#34d399,#059669)",
         icon: "茶",
         tag: ""
@@ -18251,7 +18501,7 @@ html, body {
         : "";
       return ""
         + "<button class='contact-row' data-work-app='" + esc(item.id) + "' type='button' style='width:100%;background:transparent;border:none;border-bottom:0.5px solid #f0f0f0;text-align:left;cursor:pointer;font-family:inherit;'>"
-        + "  <div class='chat-avatar' style='background:" + item.bg + ";color:#fff;font-size:13px;font-weight:700;'>" + esc(item.icon) + "</div>"
+        + "  <img src='./assets/icons/" + esc(item.id) + ".jpg' alt='" + esc(item.name) + "' draggable='false' style='width:38px;height:38px;border-radius:9px;object-fit:cover;flex-shrink:0;box-shadow:0 1px 4px rgba(15,23,42,0.12);' />"
         + "  <div class='contact-info'>"
         + "    <div class='contact-name'>" + esc(item.name) + "</div>"
         + "    <div class='contact-desc'>" + esc(item.desc) + "</div>"
@@ -18437,7 +18687,7 @@ html, body {
     var summaryHtml = ""
       + "<div class='summary-box'>"
       + "  <div><strong>当前明面职级：</strong>M" + rk.level + " " + esc(rk.title) + "（第 " + d + " 天 / 共 10 天）</div>"
-      + "  <div><strong>暗面资产明细：</strong>请移步「平安口袋银行」App 查看完整余额、信托与流水</div>"
+      + "  <div><strong>个人账户明细：</strong>可在「平安口袋银行」查看余额与收支流水</div>"
       + "  <div><strong>已解决的对头：</strong>" + (defeated.length ? defeated.join("、") : "暂无（正在第一关蓄力中）") + "</div>"
       + "  <div><strong>当前归档状态：</strong>" + archiveStatusText + "</div>"
       + "</div>"
@@ -18484,7 +18734,7 @@ html, body {
     var statusCardHtml = (window.EGGS && typeof window.EGGS.renderStatusStripHtml === "function")
       ? ""
         + "  <div class='we-card' id='meStatusCard'>"
-        + "    <div class='we-card-title'><span>今日企微摸鱼状态</span><span style='font-size:11.5px;color:#888;font-weight:400;'>随升迁解锁</span></div>"
+        + "    <div class='we-card-title'><span>工作状态</span><span style='font-size:11.5px;color:#888;font-weight:400;'>可随时切换</span></div>"
         +      window.EGGS.renderStatusStripHtml(state)
         + "  </div>"
       : "";
