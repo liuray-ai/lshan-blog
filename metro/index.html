@@ -1,7 +1,75 @@
-<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>一站一题 · 组合数学</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f6f0"><title>一站一题 · 组合数学</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#153d37;font:16px/1.65 system-ui,sans-serif}main{max-width:590px;margin:auto;padding:24px 17px 44px}header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:21px;font-weight:750;letter-spacing:1px}small,summary{font:13px/1.6 system-ui;color:#57736c}button,select{cursor:pointer;border:none;border-radius:14px;padding:13px 14px;background:#e3ebe3;color:#144a41;font:bold 15px system-ui;min-height:46px}button:active{transform:scale(.98)}nav{margin:23px 0 14px;background:#e6e9de;border-radius:16px;padding:4px}nav button{flex:1;background:none;font-size:14px;padding:6px}button.on{background:white;box-shadow:0 2px 6px #142b2010}select{font-size:14px;background:none;padding:0}article{background:#fff;border:1px solid #e1e5de;border-radius:24px;padding:23px;margin:8px 0 16px;box-shadow:0 8px 28px #14372d08}b{color:#137361}h2{font-size:21px;line-height:1.55;margin:19px 0}p{margin:12px 0}section{background:#f2f6ef;border-radius:15px;padding:15px;margin-top:16px}aside{border-left:3px solid #ed9957;padding-left:12px;margin:17px 0 4px}footer button,.wide{flex:1;width:100%}.go{background:#125c51;color:white}.warm{background:#ffe7ce;color:#8c4411}.choice{width:100%;text-align:left;margin:4px 0;background:#f4f6f3;font-weight:500}.right{background:#d6f0df}.wrong{background:#ffe3d7}button:disabled{opacity:1;color:inherit}details{margin-top:22px;font-size:14px}summary{cursor:pointer}i{font:normal 21px Georgia;display:block;text-align:center;padding:14px 4px;background:#f7f7f1;border-radius:12px;overflow-wrap:anywhere}svg{vertical-align:middle;margin-right:7px}#rail{display:flex;gap:4px;margin:9px 0 16px}#rail span{flex:1;height:5px;border-radius:4px;background:#d8e1d7}#rail .done{background:#238370}#rail .now{background:#ec9954}#note{font-size:13px;text-align:center;color:#55766a}#save{color:#954919}hr{border:0;border-top:1px dashed #cdd9d2;margin:19px 0}
-</style><main><header><div><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#125c51"/><path d="M8 26V15Q8 9 14 9H27M8 20H21Q27 20 27 26" stroke="#fff" stroke-width="3" fill="none"/><circle cx="8" cy="20" r="4" fill="#ffb367"/></svg>一站一题</div><small>组合数学 · 01</small></header><nav id="tabs"></nav><div class=row><select id="kind" aria-label="筛选题型"></select><small id="count"></small></div><div id="rail"></div><div id="card" aria-live="polite"></div><p id="note"></p><div id="save"></div><details><summary>复习安排与本机进度</summary><p>每天优先出到期题，再用新题补到 6 道。连续记得后，分别隔 1、3、7 天再见，之后每隔 14 天回顾。选错或点“再练”会加入错题，明天再出。提前温习已排期的题不会推迟复习。</p><p>进度留在当前浏览器。打开页面时更新，不会发送系统通知。题目为课堂学习改编，普通生成函数默认从 n = 0 开始。</p><div id="plan"></div></details></main>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#302c28;--muted:#746e65;--rust:#a44627;--accent:#cd6745;--line:#e4dfd5;--sheet:#fffefa;--serif:'Songti SC','Noto Serif CJK SC','Source Han Serif SC',STSong,Georgia,serif}
+body{margin:0;color:var(--ink);background:#f8f6f0;font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif}
+main{max-width:628px;margin:auto;padding:clamp(18px,5vh,60px) 20px calc(32px + env(safe-area-inset-bottom))}
+header,.row,nav,footer,.brand,.meta,.go,.choice,.skip{display:flex;align-items:center}
+header,.row,.meta{justify-content:space-between}
+header{height:92px;position:relative;isolation:isolate}
+.brand{font:700 28px/1.35 var(--serif);gap:10px;letter-spacing:.03em}
+.date{font-size:12px;letter-spacing:.06em;color:var(--muted);margin:7px 0 0 2px}
+.land{width:48%;max-width:240px;position:absolute;right:0;bottom:0;z-index:-1;overflow:visible}
+.train{animation:arrive 1.6s cubic-bezier(.2,.7,.25,1) both}
+@keyframes arrive{from{transform:translateX(-34px);opacity:0}}
+button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;transition:background .2s,color .2s,transform .2s;touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.978)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+nav{gap:26px;border-bottom:1px solid var(--line);margin:12px 0 14px}
+nav button{font-size:15px;color:var(--muted);padding:0 0 3px;position:relative;white-space:nowrap}
+nav button.on{font-weight:600;color:var(--ink)}
+nav button.on:after{content:"";position:absolute;bottom:-1px;height:2px;background:var(--accent);left:0;right:0;animation:underline .25s ease-out}
+@keyframes underline{from{transform:scaleX(0)}}
+label{position:relative;display:inline-flex;align-items:center}
+label svg{position:absolute;left:0;pointer-events:none}
+select{appearance:none;padding:0 18px 0 23px;font-size:14px}
+label:after{content:"";border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);width:5px;height:5px;position:absolute;right:4px;top:18px;pointer-events:none}
+small,summary,#note,#save{font-size:13px;color:var(--muted)}
+#count{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+#rail{display:flex;gap:4px;margin:2px 0 20px}
+#rail span{height:4px;border-radius:6px;background:#e5e0d6;flex:1}
+#rail .done{background:#bc5736}#rail .now{background:#e19b7b}
+article{border:1px solid var(--line);border-radius:21px;background:var(--sheet);padding:clamp(20px,5vw,32px);box-shadow:0 4px 10px #543b1904,0 12px 32px #543b1905;margin-bottom:16px;overflow-wrap:anywhere}
+.fresh{animation:rise .34s cubic-bezier(.22,.7,.22,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}}
+.meta{font-size:13px}
+b{font-size:14px;font-weight:600;color:var(--rust)}
+.meta b:before{content:"";display:inline-block;background:var(--accent);border-radius:50%;width:7px;height:7px;margin-right:8px;vertical-align:2px}
+h2{font:600 clamp(21px,4.9vw,25px)/1.6 var(--serif);margin:24px 0 14px;letter-spacing:.012em;text-wrap:pretty}
+p{margin:8px 0 0}
+.prompt{color:#605950;line-height:1.8}
+i{display:block;text-align:center;font:normal 24px/1.6 Georgia,'Times New Roman',var(--serif);padding:12px 0}
+hr{border:0;border-top:1px solid var(--line);margin:23px 0 18px}
+section{padding:14px 17px;margin-top:18px;background:#f8f4eb;border-radius:12px;font-size:15px}
+footer{gap:10px}
+footer button,.wide{flex:1;width:100%;min-height:51px;border-radius:14px;font-weight:500}
+.go{background:#bc5736;color:#fff;justify-content:center;gap:10px;box-shadow:0 2px 3px #66321810}
+.warm{background:#efe9df;color:#65493a}
+.skip{margin:4px auto 0;gap:6px;font-size:14px;color:var(--muted)}
+.choice{width:100%;padding:12px 14px;gap:12px;margin-top:10px;border:1px solid var(--line);border-radius:12px;text-align:left;line-height:1.55}
+.choice span{font:16px Georgia;color:var(--muted);min-width:16px}
+.choice:disabled{opacity:1;cursor:default}
+.right{background:#eef4eb;border-color:#a2b598;color:#385a34}
+.wrong{background:#fcf0eb;border-color:#df9b7f;color:#973f23}
+.reason{margin:6px 4px 16px;line-height:1.55;color:#605950;font-size:14px}
+details{margin-top:23px;font-size:14px;color:#655e56}
+summary{cursor:pointer;text-align:center;list-style:none;padding:7px}
+summary::-webkit-details-marker{display:none}summary:after{content:" ＋"}details[open] summary:after{content:" −"}
+#note,#save{text-align:center;margin:10px 0}#save{color:var(--rust)}
+@media(hover:hover){.go:hover{background:#a6492a}.choice:enabled:hover,.warm:hover{background:#f4eee4}.skip:hover,nav button:hover{color:var(--rust)}}
+@media(max-width:380px),(max-height:730px){main{padding:12px 15px 28px}header{height:76px}.brand{font-size:24px}.land{width:44%}nav{margin:5px 0;gap:20px}#rail{margin-bottom:13px}h2{margin-top:15px}details{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main><header><div><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="#c8603d" aria-hidden="true"><path d="M1 5Q9 4 15 10V29Q10 24 1 24ZM31 5Q23 4 17 10V29Q22 24 31 24Z"/><path d="M6 1Q12 2 16 7Q20 2 26 1Q21 1 16 4Q11 1 6 1"/></svg>一站一题</div><div class="date" id="date"></div></div>
+<svg class="land" aria-hidden="true" viewBox="0 0 240 100" fill="none" stroke="#71685a" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="164" cy="36" r="22" fill="#df8562" stroke="none"/>
+<path d="M5 72Q37 63 61 46T110 51Q133 58 166 40T215 37L238 48V86H5" fill="#ede8db" stroke="none"/>
+<path d="M6 75Q32 66 61 47T110 51Q133 58 166 40T215 37L238 48M28 75Q60 54 80 52M171 50Q192 33 210 38" stroke="#b7a993"/>
+<path d="M21 80Q61 70 96 48Q112 39 131 52T176 67Q202 64 239 43L239 84H21" fill="#f8f6f0"/>
+<path d="M49 76Q73 69 92 56M201 65L238 49M5 85H237M31 89H208M194 18q4 -1 6 2q1 -4 6 -5M209 11q3 -1 5 2q1 -4 5 -4"/>
+<g class="train" stroke-width="1.4"><path d="M62 82V67Q62 64 66 64H140Q148 64 155 72L161 79Q161 82 158 82Z" fill="#fffdf8"/><path d="M63 77H158" stroke="#ce6544" stroke-width="3"/><path d="M102 65V81M68 70H73M80 70H85M92 70H97M109 70H114M121 70H126M133 70H138M145 70H152" stroke-width="3"/><path d="M111 64L116 59H123L127 64"/></g>
+<path d="M174 84V52H188M179 52L174 57M13 58Q89 66 174 52L237 55M225 84V66M219 76L225 60L231 76ZM53 85V70M47 78L53 65L59 78Z" fill="none"/></svg></header>
+<nav id="tabs" aria-label="练习模式"></nav><div class="row"><label><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.3"><path d="M1 5H15M1 11H15"/><circle cx="5" cy="5" r="2" fill="#f8f6f0"/><circle cx="11" cy="11" r="2" fill="#f8f6f0"/></svg><select id="kind" aria-label="筛选题型"></select></label><small id="count"></small></div><div id="rail"></div><div id="card" aria-live="polite"></div><p id="note"></p><div id="save"></div><details><summary>复习安排与本机进度</summary><p>每天优先出到期题，再用新题补到 6 道。连续记得后，分别隔 1、3、7 天再见，之后每隔 14 天回顾。选错或点“再练”会加入错题，明天再出。提前温习已排期的题不会推迟复习。</p><p>进度留在当前浏览器。打开页面时更新，不会发送系统通知。题目为课堂学习改编，普通生成函数默认从 n = 0 开始。</p><div id="plan"></div></details></main>
 <script>
 const types=['全部题型','概念与建模','快速计算','易错选择','条件转公式','基础公式']
 const bank=[
@@ -40,22 +108,25 @@ $('kind').innerHTML=types.map((t,i)=>'<option value="'+i+'">'+t+'</option>').joi
 $('kind').onchange=e=>{filter=+e.target.value;start(mode)}
 function start(m){mode=m;pos=0;day=today();list=[daily(),all,all.filter(i=>db[i]?.bad)][m].filter(i=>!filter||bank[i][0]===filter);show()}
 function show(pick=-1){
+$('date').textContent='组合数学　/　'+new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric'})
+$('card').className=''
+if(pick===-1){void $('card').offsetWidth;$('card').className='fresh'}
 const id=list[pos],q=bank[id],open=pick!==-1
-$('tabs').innerHTML=['今日复习','全部 '+all.length,'错题 '+all.filter(i=>db[i]?.bad).length].map((t,i)=>'<button onclick="change('+i+')" class="'+(mode===i?'on':'')+'">'+t+'</button>').join('')
+$('tabs').innerHTML=['今日复习','全部题目 '+all.length,'错题 '+all.filter(i=>db[i]?.bad).length].map((t,i)=>'<button onclick="change('+i+')" class="'+(mode===i?'on':'')+'">'+t+'</button>').join('')
 $('count').textContent=q?(pos+1)+' / '+list.length:'本组已结束'
 $('rail').innerHTML=list.map((_,i)=>'<span class="'+(i<pos?'done':i===pos?'now':'')+'"></span>').join('')
 $('plan').textContent='明天到期 '+all.filter(i=>db[i]?.due===day+1).length+' 题 · 累计练过 '+Object.keys(db).length+' 题'
 $('note').textContent=''
 if(!q){$('card').innerHTML='<article><h2>'+(filter?'这类题暂时刷完了':mode===2?'本轮没有待练错题':mode===0?'今天的复习完成了':'这组刷完了')+'</h2><p>'+$('plan').textContent+'</p><button class="go wide" onclick="change(1)">浏览全部题目</button></article>';return}
 let [t,title,body,ans,why,exp]=q,wrong=t===3&&open&&pick!==why
-let html='<article><div class=row><b>'+types[t]+'</b><small>'+(db[id]?'回顾':'初见')+' · '+(t===2?'60':'30')+' 秒</small></div><h2>'+title+'</h2>'+(body?t===2||t===5?'<i>'+body+'</i>':'<p>'+body+'</p>':'')
-if(t===3)html+=ans.map((a,i)=>'<button class="choice '+(open?i===why?'right':pick===i?'wrong':'':'')+'" '+(open?'disabled':'onclick="show('+i+')"')+'>'+'ABCD'[i]+'　'+a+'</button>'+(open?'<p><small>'+(i===why?'✓ 正确　':'×　')+exp[i]+'</small></p>':'')).join('')
-else if(open)html+='<hr><b>'+(t===1?'这题在问什么':'答案')+'</b><p>'+ans+'</p><section><b>'+(t===1?'代入看看':'怎么算')+'</b><br>'+why+'</section>'
+let html='<article><div class=meta><b>'+types[t]+'</b><small>'+(db[id]?'回顾':'初见')+' · '+(t===2?'60':'30')+' 秒</small></div><h2>'+title+'</h2>'+(body?t===2||t===5?'<i>'+body+'</i>':'<p class="prompt">'+body+'</p>':'')
+if(t===3)html+=ans.map((a,i)=>'<button class="choice '+(open?i===why?'right':pick===i?'wrong':'':'')+'" '+(open?'disabled':'onclick="show('+i+')"')+'><span>'+'ABCD'[i]+'</span>'+a+'</button>'+(open?'<p class="reason fresh">'+(i===why?'✓ 正确　':'×　')+exp[i]+'</p>':'')).join('')
+else if(open)html+='<div class="fresh"><hr><b>'+(t===1?'这题在问什么':'答案')+'</b><p>'+ans+'</p><section><b>'+(t===1?'代入看看':'怎么算')+'</b><br>'+why+'</section></div>'
 html+='</article>'
-if(!open){if(t!==3)html+='<button class="go wide" onclick="show(9)">'+(t===1?'看看题目在问什么':'查看答案与推导')+'</button>';if(list.length-pos>1)html+='<button style="background:none" class="wide" onclick="skipCard()">稍后再做</button>'}
+if(!open){if(t!==3)html+='<button class="go wide" onclick="show(9)">'+(t===1?'这题在问什么？':'查看答案与推导')+'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6L8 11L13 6"/></svg></button>';if(list.length-pos>1)html+='<button class="skip" onclick="skipCard()">稍后再做</button>'}
 else html+=wrong?'<button class="warm wide" onclick="grade(false)">加入错题，明天再练 →</button>':'<footer><button class="warm" onclick="grade(false)">再练 · 明天</button><button class="go" onclick="grade(true)">记住了 →</button></footer>'
 $('card').innerHTML=html
-$('note').textContent=wrong?'正确选项为 '+'ABCD'[why]+'，请对照每项下的说明。':open?'点选后保存进度并进入下一题':'先想一下，再看解析'
+$('note').textContent=wrong?'正确选项为 '+'ABCD'[why]+'，请对照每项下的说明。':open?'点选后保存进度并进入下一题':''
 }
 function skipCard(){list.push(list.splice(pos,1)[0]);advance()}
 function change(m){filter=0;$('kind').value='0';start(m)}
